@@ -8,19 +8,24 @@ first — this file only covers backend-specific conventions.
   before adding a dependency.
 - **Framework:** Hono. Routes organized by domain under `src/routes/` (`auth`, `courses`,
   `referrals`, `wallet`, `payouts`, `rooms`, `admin`, `webhooks`).
-- **Database:** Supabase Postgres. Reads/writes from Workers go through Cloudflare
-  Hyperdrive for pooled connections (raw SQL/Drizzle — decide in Phase 1) or the Supabase
-  JS client with the **service role key** for admin-level operations (Auth management,
-  Storage, Realtime broadcast from the server side). The service role key must never be
-  exposed to the frontend.
+- **Database:** Supabase Postgres, accessed exclusively via the Supabase JS client with the
+  **service role key**, over REST — no direct Postgres connection and no Cloudflare
+  Hyperdrive (deliberately dropped, see `../docs/02-architecture-and-stack.md` §1: Workers
+  talk HTTP to PostgREST, there's no raw TCP connection for Hyperdrive to pool). Atomic
+  multi-step operations (wallet credit + ledger write + referral status update) are
+  implemented as Postgres RPC functions (`plpgsql`) and invoked via `supabase.rpc(...)` —
+  this is how transactional integrity is achieved without a direct connection. The service
+  role key must never be exposed to the frontend.
 - **Validation:** Zod schemas per route, request and response. Mirror shapes with the
   frontend where the same data crosses the wire.
 - **Auth middleware:** verify the Supabase-issued JWT on every protected route; attach
   `userId`/`role` to context. Admin-only routes additionally check `role`.
 
 ## Money & referral logic — non-negotiable rules
-- **All wallet/commission math happens here, inside a single DB transaction per operation.**
-  Never split a "credit wallet" + "write ledger entry" into two unguarded statements.
+- **All wallet/commission math happens here, inside a single DB transaction per operation**,
+  implemented as a Postgres RPC function and called via `supabase.rpc(...)`. Never split a
+  "credit wallet" + "write ledger entry" into two separate client-side calls — if it needs
+  to be atomic, it belongs inside one RPC function, not orchestrated from the Worker.
 - **Every webhook handler is idempotent**, keyed by the provider's event/reference ID
   (store processed IDs and short-circuit on repeat delivery). Paystack retries webhooks —
   design for it.

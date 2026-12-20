@@ -9,9 +9,10 @@ the sibling `docs/` and `design/` folders at the project root.
 
 ## Stack
 - **Cloudflare Workers** + **Hono** (TypeScript) — the API framework
-- **Supabase** (Postgres) as the database, accessed via **Cloudflare Hyperdrive** for
-  pooled SQL connections, and the Supabase service-role client for Auth/Storage/Realtime
-  admin operations
+- **Supabase** (Postgres) as the database, accessed entirely via the Supabase service-role
+  client over REST — no direct Postgres connection or Hyperdrive needed (see
+  `../docs/02-architecture-and-stack.md` §1). Atomic multi-step operations (e.g. wallet
+  credit + ledger write) are Postgres RPC functions called the same way.
 - **Paystack** — Checkout (enrollment payments) + Transfers API (referral payouts)
 - **Resend** + React Email — transactional email
 - **Cloudinary** — signed upload/admin operations for media
