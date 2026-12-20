@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Build output
+dist/
+
+# Env
+.env
+.env*.local
+!.env.example
+
+# Testing
+/coverage/
+
+# Misc
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+*.tsbuildinfo
