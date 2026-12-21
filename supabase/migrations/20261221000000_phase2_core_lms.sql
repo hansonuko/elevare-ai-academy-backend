@@ -8,6 +8,11 @@
 -- each migration only introduces what its phase uses. `user_id` columns below reference
 -- `auth.users` directly rather than a not-yet-existing `public.users` table.
 --
+-- `lessons.content_md` is a Phase 2 addition beyond docs/06-database-schema.md's original
+-- conceptual column list — that doc explicitly defers "exact column types" to Phase 1/2, and
+-- a `content_type = 'text'` lesson has nowhere to store its body without this. Plain
+-- markdown text, rendered as-is on the frontend; no rich block editor in Phase 2.
+--
 -- Access-control decision (documented per root CLAUDE.md "living docs" rule, see also
 -- docs/03-build-phases.md Phase 2 notes): lesson content is gated by auth only in Phase 2,
 -- not by `enrollments.status`. There is no payment system yet (that's Phase 4), so an
@@ -84,6 +89,7 @@ create table lessons (
   title text not null,
   content_type text not null check (content_type in ('video', 'text', 'quiz')),
   cloudinary_asset_id text,
+  content_md text,
   duration_seconds integer check (duration_seconds >= 0),
   position integer not null default 0,
   created_at timestamptz not null default now(),

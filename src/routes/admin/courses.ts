@@ -176,6 +176,7 @@ adminCourses.post(
         title: input.title,
         content_type: input.contentType,
         cloudinary_asset_id: input.cloudinaryAssetId ?? null,
+        content_md: input.contentMd ?? null,
         duration_seconds: input.durationSeconds ?? null,
         position: input.position,
       })
@@ -198,6 +199,7 @@ adminCourses.patch('/lessons/:id', zValidator('json', updateLessonSchema), async
       ...(input.cloudinaryAssetId !== undefined && {
         cloudinary_asset_id: input.cloudinaryAssetId,
       }),
+      ...(input.contentMd !== undefined && { content_md: input.contentMd }),
       ...(input.durationSeconds !== undefined && { duration_seconds: input.durationSeconds }),
       ...(input.position !== undefined && { position: input.position }),
     })

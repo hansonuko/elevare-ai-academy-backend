@@ -32,7 +32,7 @@ courses.get('/:slug', requireAuth, async (c) => {
   const { data: course, error } = await supabase
     .from('courses')
     .select(
-      'id, title, slug, description, track, price_ngn, modules(id, title, position, lessons(id, title, content_type, cloudinary_asset_id, duration_seconds, position))',
+      'id, title, slug, description, track, price_ngn, modules(id, title, position, lessons(id, title, content_type, cloudinary_asset_id, content_md, duration_seconds, position))',
     )
     .eq('slug', c.req.param('slug'))
     .eq('is_published', true)

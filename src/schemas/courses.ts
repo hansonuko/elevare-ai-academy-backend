@@ -31,6 +31,7 @@ export const createLessonSchema = z.object({
   title: z.string().trim().min(2),
   contentType: contentTypeSchema,
   cloudinaryAssetId: z.string().trim().min(1).optional(),
+  contentMd: z.string().trim().min(1).optional(),
   durationSeconds: z.number().int().min(0).optional(),
   position: z.number().int().min(0).default(0),
 })
