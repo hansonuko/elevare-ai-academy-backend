@@ -4,11 +4,13 @@ API for Elevare AI Academy: auth session verification, courses/LMS logic, the re
 engine, wallet/ledger, Paystack payments & payouts, and the collaboration rooms' server-side
 pieces. Runs on Cloudflare Workers.
 
-**Status:** scaffold stage — no app code yet, pending founder review of the overall plan in
-the sibling `docs/` and `design/` folders at the project root.
+**Status:** Phase 1 foundations — app shell, health route, JWT auth middleware, and CI are
+in place. Business logic (referrals, wallet, payments) lands in later phases.
 
 ## Stack
 - **Cloudflare Workers** + **Hono** (TypeScript) — the API framework
+- **`cf` CLI** (Cloudflare's successor to Wrangler, in beta) + **Vite** — local dev, build,
+  and deploy. Bindings/secrets are declared in `cloudflare.config.ts`, not a wrangler.toml.
 - **Supabase** (Postgres) as the database, accessed entirely via the Supabase service-role
   client over REST — no direct Postgres connection or Hyperdrive needed (see
   `../docs/02-architecture-and-stack.md` §1). Atomic multi-step operations (e.g. wallet
@@ -21,29 +23,32 @@ the sibling `docs/` and `design/` folders at the project root.
   reconciliation, Supabase keep-alive ping, scheduled DB export)
 - **Zod** — request/response validation
 
-## Getting started (once scaffolded in Phase 1)
+## Getting started
 ```bash
 pnpm install
-cp .env.example .dev.vars    # Wrangler reads .dev.vars for local secrets
-pnpm dev                     # wrangler dev
+cp .env.example .dev.vars    # cf reads .dev.vars for local secrets (see AGENTS.md)
+pnpm dev                     # cf dev — note: don't use this to "check your work", see AGENTS.md
 ```
 
-## Scripts (planned)
-- `pnpm dev` — `wrangler dev` local server
-- `pnpm build` — type-check + bundle
-- `pnpm test` — Vitest + Miniflare
-- `pnpm deploy` — `wrangler deploy` (also run via GitHub Actions on merge to main)
-- `pnpm db:migrate` — apply Supabase migrations
+## Scripts
+- `pnpm dev` — `cf dev` local server (for humans; agents should verify via lint/typecheck/test/build instead — see `AGENTS.md`)
+- `pnpm build` — `cf build` (bundles via Vite)
+- `pnpm typecheck` — `cf workers types && tsc` (regenerates the `Env` type from `cloudflare.config.ts`, then type-checks)
+- `pnpm lint` — ESLint
+- `pnpm test` — Vitest (routes tested via Hono's `app.request()`, no live server needed)
+- `pnpm deploy` — `cf deploy` (also run via GitHub Actions on merge to main, once configured)
 
-## Folder structure (planned)
+## Folder structure
 ```
+cloudflare.config.ts   Worker name, compatibility date, entrypoint, and every binding/secret
 src/
-├── routes/          Hono route modules (auth, courses, referrals, wallet, payouts, rooms, admin, webhooks)
-├── services/         Business logic (commission calc, fraud checks, payout orchestration)
-├── lib/              Supabase client, Paystack client, Resend client, Cloudinary client
-├── middleware/       Auth (JWT verify), rate limiting, error handling
-└── jobs/             Cron-triggered scheduled handlers
-migrations/           SQL migrations (see ../docs/06-database-schema.md)
+├── index.ts          App entrypoint — CORS, error handling, route mounting
+├── routes/           Hono route modules (health done; auth, courses, referrals, wallet,
+│                     payouts, rooms, admin, webhooks land in later phases)
+├── middleware/        Auth (Supabase JWT verify) done; rate limiting lands later
+├── lib/              Pure, testable logic (e.g. referral-code.ts) + external API clients
+│                     (Supabase, Paystack, Resend, Cloudinary — added as each is needed)
+└── __tests__/         Vitest specs, including app-level integration tests via `.request()`
 ```
 
 ## Security-critical reminders
