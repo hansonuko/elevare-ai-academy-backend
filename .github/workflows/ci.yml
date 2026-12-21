@@ -45,35 +45,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check for package.json
+        id: pkg
+        run: echo "exists=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      # pnpm/setup-node are skipped entirely (not just no-opped) when there's no
+      # package.json yet — pnpm/action-setup fails outright with no packageManager
+      # field to read a version from, so it must never run on an empty repo.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        if: steps.pkg.outputs.exists == 'true'
 
       - uses: actions/setup-node@v4
+        if: steps.pkg.outputs.exists == 'true'
         with:
-          node-version: 20
+          node-version: 22
           cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || '' }}
 
       - name: Install dependencies
-        run: |
-          if [ -f package.json ]; then
-            pnpm install --frozen-lockfile
-          else
-            echo "No package.json yet — nothing to install (pre-Phase-1 scaffold stage)."
-          fi
+        if: steps.pkg.outputs.exists == 'true'
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: |
-          if [ -f package.json ]; then pnpm lint; else echo "skip: no package.json yet"; fi
+        if: steps.pkg.outputs.exists == 'true'
+        run: pnpm lint
 
       - name: Typecheck
-        run: |
-          if [ -f package.json ]; then pnpm typecheck; else echo "skip: no package.json yet"; fi
+        if: steps.pkg.outputs.exists == 'true'
+        run: pnpm typecheck
 
       - name: Test
-        run: |
-          if [ -f package.json ]; then pnpm test; else echo "skip: no package.json yet"; fi
+        if: steps.pkg.outputs.exists == 'true'
+        run: pnpm test
 
       - name: Build
-        run: |
-          if [ -f package.json ]; then pnpm build; else echo "skip: no package.json yet"; fi
+        if: steps.pkg.outputs.exists == 'true'
+        run: pnpm build
+
+      - name: No app code yet
+        if: steps.pkg.outputs.exists != 'true'
+        run: echo "No package.json yet — nothing to check (pre-Phase-1 scaffold stage)."
