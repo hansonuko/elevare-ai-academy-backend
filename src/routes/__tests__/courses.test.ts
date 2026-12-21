@@ -9,7 +9,7 @@ vi.mock('../../lib/supabase', () => ({ getSupabaseClient: getSupabaseClientMock 
 const testEnv = {
   APP_BASE_URL: 'http://localhost:3000',
   SUPABASE_JWT_SECRET: 'test-secret',
-} as Env
+} as unknown as Env
 
 beforeEach(() => {
   getSupabaseClientMock.mockReset()
