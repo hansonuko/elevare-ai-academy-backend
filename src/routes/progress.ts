@@ -6,7 +6,7 @@ import { getSupabaseClient } from '../lib/supabase'
 import { updateLessonProgressSchema } from '../schemas/progress'
 import { maybeIssueCertificate } from '../lib/certificates'
 
-type AuthVariables = { userId: string; userRole: 'student' | 'admin' | 'super_admin' }
+type AuthVariables = { userId: string; userRole: 'student' | 'admin' | 'super_admin'; userName: string }
 
 // Mounted at /progress. Every write here is the student marking their own progress — never
 // trusts a userId from the request body, always the authenticated subject.
@@ -70,7 +70,13 @@ progress.put(
 
     let certificate = null
     if (input.completed && resolvedCourseId) {
-      certificate = await maybeIssueCertificate(supabase, userId, resolvedCourseId)
+      certificate = await maybeIssueCertificate(
+        supabase,
+        c.env,
+        userId,
+        resolvedCourseId,
+        c.get('userName'),
+      )
     }
 
     return c.json({ progress: progressRow, certificate })

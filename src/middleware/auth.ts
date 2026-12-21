@@ -4,6 +4,7 @@ import { HTTPException } from 'hono/http-exception'
 
 interface SupabaseJwtPayload {
   sub: string
+  email?: string
   role?: string
   user_metadata?: Record<string, unknown>
   [key: string]: unknown
@@ -12,6 +13,7 @@ interface SupabaseJwtPayload {
 type AuthVariables = {
   userId: string
   userRole: 'student' | 'admin' | 'super_admin'
+  userName: string
 }
 
 /**
@@ -41,6 +43,12 @@ export const requireAuth = createMiddleware<{ Bindings: Env; Variables: AuthVari
     // never trust a role claim an end user could influence via their own user_metadata.
     const role = (payload.app_metadata as { role?: string } | undefined)?.role
     c.set('userRole', role === 'admin' || role === 'super_admin' ? role : 'student')
+    // Display name only — e.g. for printing on a certificate. There's no `profiles` table
+    // yet (see the Phase 2 migration's header comment), so this is the one place a name is
+    // available without an extra query. User-controlled, so never used for anything
+    // authorization-sensitive.
+    const fullName = (payload.user_metadata as { full_name?: string } | undefined)?.full_name
+    c.set('userName', fullName || payload.email || 'Elevare AI Academy student')
 
     await next()
   },

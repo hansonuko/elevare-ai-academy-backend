@@ -12,7 +12,7 @@ certificates.get('/verify/:code', async (c) => {
   const supabase = getSupabaseClient(c.env)
   const { data: certificate, error } = await supabase
     .from('certificates')
-    .select('issued_at, courses(title)')
+    .select('issued_at, pdf_url, courses(title)')
     .eq('verification_code', c.req.param('code'))
     .maybeSingle()
 
@@ -29,5 +29,6 @@ certificates.get('/verify/:code', async (c) => {
     valid: true,
     courseTitle: course?.title ?? null,
     issuedAt: certificate.issued_at,
+    pdfUrl: certificate.pdf_url ?? null,
   })
 })

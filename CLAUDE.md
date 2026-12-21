@@ -35,6 +35,17 @@ successor to Wrangler) and the bindings system; don't contradict it here.
   frontend where the same data crosses the wire.
 - **Auth middleware:** verify the Supabase-issued JWT on every protected route; attach
   `userId`/`role` to context. Admin-only routes additionally check `role`.
+- **PDF generation (certificates):** hand-rolled, zero-dependency PDF writer
+  (`src/lib/certificate-pdf.ts`) — not a library. Every PDF library we tried, `pdf-lib`
+  included, pulls in a CJS-only transitive dependency (`pdf-lib` → `pako`, used
+  unconditionally for stream compression) that breaks the `cf`/`@cloudflare/vite-plugin`
+  bundler the exact same way `@supabase/supabase-js` did (`ReferenceError: exports is not
+  defined`). Since any real DEFLATE implementation has the same problem, the fix isn't
+  another library swap — it's writing plain, uncompressed PDF 1.4 by hand (fully valid, and
+  this document is simple: borders + text). `pdf-lib` is kept as a **devDependency only**,
+  used exclusively in `src/lib/__tests__/certificate-pdf.test.ts` to parse the generated
+  bytes and assert they're structurally valid — it is never imported from `src/index.ts`'s
+  reachable graph, so it never reaches the deployed Worker bundle.
 
 ## Money & referral logic — non-negotiable rules
 - **All wallet/commission math happens here, inside a single DB transaction per operation**,
