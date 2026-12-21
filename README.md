@@ -5,7 +5,8 @@ engine, wallet/ledger, Paystack payments & payouts, and the collaboration rooms'
 pieces. Runs on Cloudflare Workers.
 
 **Status:** Phase 1 foundations — app shell, health route, JWT auth middleware, and CI are
-in place. Business logic (referrals, wallet, payments) lands in later phases.
+in place. Business logic (referrals, wallet, payments) lands in later phases. See
+`../docs/08-session-handoff.md` for the full current-state summary.
 
 ## Stack
 - **Cloudflare Workers** + **Hono** (TypeScript) — the API framework
