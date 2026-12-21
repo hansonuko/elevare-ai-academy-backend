@@ -45,3 +45,17 @@ export const requireAuth = createMiddleware<{ Bindings: Env; Variables: AuthVari
     await next()
   },
 )
+
+/**
+ * Must run after `requireAuth`. Rejects anything but admin/super_admin — use on every
+ * content-management or financial-control route.
+ */
+export const requireAdmin = createMiddleware<{ Bindings: Env; Variables: AuthVariables }>(
+  async (c, next) => {
+    const role = c.get('userRole')
+    if (role !== 'admin' && role !== 'super_admin') {
+      throw new HTTPException(403, { message: 'Admin access required' })
+    }
+    await next()
+  },
+)

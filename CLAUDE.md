@@ -14,17 +14,23 @@ successor to Wrangler) and the bindings system; don't contradict it here.
   `cf workers types` (run automatically as part of `pnpm typecheck`) — never hand-write it.
 - **TypeScript version:** pinned to 6.x (not the 7.x `create-hono` scaffolds by default) —
   `typescript-eslint` doesn't support TS 7 yet. Revisit the pin once it does.
-- **Framework:** Hono. Routes organized by domain under `src/routes/` (`health` done;
-  `auth`, `courses`, `referrals`, `wallet`, `payouts`, `rooms`, `admin`, `webhooks` land in
-  later phases).
-- **Database:** Supabase Postgres, accessed exclusively via the Supabase JS client with the
-  **service role key**, over REST — no direct Postgres connection and no Cloudflare
-  Hyperdrive (deliberately dropped, see `../docs/02-architecture-and-stack.md` §1: Workers
-  talk HTTP to PostgREST, there's no raw TCP connection for Hyperdrive to pool). Atomic
-  multi-step operations (wallet credit + ledger write + referral status update) are
-  implemented as Postgres RPC functions (`plpgsql`) and invoked via `supabase.rpc(...)` —
-  this is how transactional integrity is achieved without a direct connection. The service
-  role key must never be exposed to the frontend.
+- **Framework:** Hono. Routes organized by domain under `src/routes/` (`health`, `courses`,
+  `progress`, `certificates`, `admin/courses` done — Phase 2; `auth`, `referrals`, `wallet`,
+  `payouts`, `rooms`, `webhooks` land in later phases).
+- **Database:** Supabase Postgres, accessed exclusively via `@supabase/postgrest-js`
+  (`src/lib/supabase.ts`) with the **service role key**, over REST — no direct Postgres
+  connection and no Cloudflare Hyperdrive (deliberately dropped, see
+  `../docs/02-architecture-and-stack.md` §1: Workers talk HTTP to PostgREST, there's no raw
+  TCP connection for Hyperdrive to pool). **Use `@supabase/postgrest-js` directly, not the
+  full `@supabase/supabase-js` SDK** — the Worker never needs Auth/Realtime/Storage (JWTs
+  are verified by hand, see below), and in Phase 2 the full SDK's transitive deps broke the
+  `cf`/`@cloudflare/vite-plugin` dev bundler (`ReferenceError: exports is not defined`).
+  `postgrest-js` exposes the identical `.from()`/`.rpc()` query builder (supabase-js's
+  `.from()` just delegates to it) without the baggage. Atomic multi-step operations (wallet
+  credit + ledger write + referral status update) are implemented as Postgres RPC functions
+  (`plpgsql`) and invoked via `supabase.rpc(...)` — this is how transactional integrity is
+  achieved without a direct connection. The service role key must never be exposed to the
+  frontend.
 - **Validation:** Zod schemas per route, request and response. Mirror shapes with the
   frontend where the same data crosses the wire.
 - **Auth middleware:** verify the Supabase-issued JWT on every protected route; attach
