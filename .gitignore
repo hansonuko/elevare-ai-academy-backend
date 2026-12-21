@@ -11,6 +11,9 @@ node_modules/
 # Build output
 dist/
 
+# Supabase CLI local state
+supabase/.temp/
+
 # Env
 .env
 .env*.local
