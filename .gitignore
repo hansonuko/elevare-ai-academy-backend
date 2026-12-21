@@ -2,7 +2,8 @@
 node_modules/
 .pnpm-store/
 
-# Wrangler / Cloudflare
+# Cloudflare (cf CLI generates these; .wrangler/ kept for any legacy tooling)
+.cloudflare/
 .wrangler/
 .dev.vars
 .dev.vars.*
