@@ -26,6 +26,7 @@ export function createSupabaseMock(results: QueryResult[]) {
       'in',
       'not',
       'order',
+      'gte',
     ]) {
       builder[method] = vi.fn(chain)
     }

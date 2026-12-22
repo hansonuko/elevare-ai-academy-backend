@@ -3,9 +3,11 @@ import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { health } from './routes/health'
 import { adminCourses } from './routes/admin/courses'
+import { adminReferrals } from './routes/admin/referrals'
 import { courses } from './routes/courses'
 import { progress } from './routes/progress'
 import { certificates } from './routes/certificates'
+import { referrals } from './routes/referrals'
 
 const app = new Hono<{ Bindings: Env }>()
 
@@ -27,8 +29,10 @@ app.onError((err, c) => {
 
 app.route('/health', health)
 app.route('/admin', adminCourses)
+app.route('/admin', adminReferrals)
 app.route('/courses', courses)
 app.route('/progress', progress)
 app.route('/certificates', certificates)
+app.route('/referrals', referrals)
 
 export default app
