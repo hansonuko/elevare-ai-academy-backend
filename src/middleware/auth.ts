@@ -1,5 +1,5 @@
 import { createMiddleware } from 'hono/factory'
-import { verify } from 'hono/jwt'
+import { verifyWithJwks } from 'hono/jwt'
 import { HTTPException } from 'hono/http-exception'
 
 interface SupabaseJwtPayload {
@@ -21,6 +21,13 @@ type AuthVariables = {
  * `userId`/`userRole` to the request context. Admin-only routes should additionally
  * check `c.get('userRole')` themselves — this middleware only establishes identity, not
  * authorization (see backend/CLAUDE.md).
+ *
+ * Supabase signs tokens with ES256 against the project's JWKS (asymmetric signing keys,
+ * Supabase's current default) — not HS256 against a static shared secret. A prior version of
+ * this middleware checked HS256 against `SUPABASE_JWT_SECRET`, which rejected every real
+ * token unconditionally (no secret value could have fixed that — the verification method
+ * itself was wrong for this project). `verifyWithJwks` fetches the project's public keys and
+ * verifies against those instead; `cf.cacheTtl` avoids re-fetching the JWKS on every request.
  */
 export const requireAuth = createMiddleware<{ Bindings: Env; Variables: AuthVariables }>(
   async (c, next) => {
@@ -33,7 +40,14 @@ export const requireAuth = createMiddleware<{ Bindings: Env; Variables: AuthVari
 
     let payload: SupabaseJwtPayload
     try {
-      payload = (await verify(token, c.env.SUPABASE_JWT_SECRET, 'HS256')) as SupabaseJwtPayload
+      payload = (await verifyWithJwks(
+        token,
+        {
+          jwks_uri: `${c.env.SUPABASE_URL}/auth/v1/.well-known/jwks.json`,
+          allowedAlgorithms: ['ES256'],
+        },
+        { cf: { cacheTtl: 600 } },
+      )) as SupabaseJwtPayload
     } catch {
       throw new HTTPException(401, { message: 'Invalid or expired token' })
     }
