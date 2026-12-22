@@ -11,6 +11,11 @@ import {
   updateLessonSchema,
   updateModuleSchema,
 } from '../../schemas/courses'
+import {
+  createQuestionSchema,
+  updateQuestionSchema,
+  type CreateQuestionInput,
+} from '../../schemas/quiz'
 
 type AuthVariables = { userId: string; userRole: 'student' | 'admin' | 'super_admin' }
 
@@ -68,7 +73,7 @@ adminCourses.get('/courses/:id', async (c) => {
   const supabase = getSupabaseClient(c.env)
   const { data: course, error } = await supabase
     .from('courses')
-    .select('*, modules(*, lessons(*))')
+    .select('*, modules(*, lessons(*, quiz_questions(*)))')
     .eq('id', c.req.param('id'))
     .maybeSingle()
 
@@ -220,6 +225,88 @@ adminCourses.delete('/lessons/:id', async (c) => {
   if (error) {
     console.error(error)
     throw new HTTPException(500, { message: 'Failed to delete lesson' })
+  }
+  return c.body(null, 204)
+})
+
+// Quiz question bank. Options get server-generated ids regardless of what the admin UI
+// sends — every write here is a full replace of the question, so there's no reason to let
+// the client control option identity across edits (see schemas/quiz.ts).
+function questionRowFromInput(lessonId: string, input: CreateQuestionInput) {
+  return {
+    lesson_id: lessonId,
+    question_type: input.questionType,
+    prompt: input.prompt,
+    options:
+      input.questionType === 'multiple_choice'
+        ? input.options.map((option) => ({ id: crypto.randomUUID(), ...option }))
+        : null,
+    correct_answer: input.questionType === 'short_answer' ? input.correctAnswer : null,
+    position: input.position,
+  }
+}
+
+adminCourses.post(
+  '/lessons/:id/questions',
+  zValidator('json', createQuestionSchema),
+  async (c) => {
+    const input = c.req.valid('json')
+    const supabase = getSupabaseClient(c.env)
+    const { data, error } = await supabase
+      .from('quiz_questions')
+      .insert(questionRowFromInput(c.req.param('id'), input))
+      .select()
+      .single()
+
+    if (error) {
+      console.error(error)
+      throw new HTTPException(500, { message: 'Failed to save question' })
+    }
+    return c.json(data, 201)
+  },
+)
+
+adminCourses.patch(
+  '/questions/:id',
+  zValidator('json', updateQuestionSchema),
+  async (c) => {
+    const input = c.req.valid('json')
+    const supabase = getSupabaseClient(c.env)
+    const { data: existing, error: lookupError } = await supabase
+      .from('quiz_questions')
+      .select('lesson_id')
+      .eq('id', c.req.param('id'))
+      .maybeSingle()
+
+    if (lookupError) {
+      console.error(lookupError)
+      throw new HTTPException(500, { message: 'Failed to load question' })
+    }
+    if (!existing) {
+      throw new HTTPException(404, { message: 'Question not found' })
+    }
+
+    const { data, error } = await supabase
+      .from('quiz_questions')
+      .update(questionRowFromInput((existing as { lesson_id: string }).lesson_id, input))
+      .eq('id', c.req.param('id'))
+      .select()
+      .maybeSingle()
+
+    if (error) {
+      console.error(error)
+      throw new HTTPException(500, { message: 'Failed to save question' })
+    }
+    return c.json(data)
+  },
+)
+
+adminCourses.delete('/questions/:id', async (c) => {
+  const supabase = getSupabaseClient(c.env)
+  const { error } = await supabase.from('quiz_questions').delete().eq('id', c.req.param('id'))
+  if (error) {
+    console.error(error)
+    throw new HTTPException(500, { message: 'Failed to delete question' })
   }
   return c.body(null, 204)
 })
