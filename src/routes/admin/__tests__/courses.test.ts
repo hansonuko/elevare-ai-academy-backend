@@ -139,7 +139,7 @@ describe('POST /admin/lessons/:id/questions', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/lessons/lesson-1/questions',
       {
@@ -177,7 +177,7 @@ describe('POST /admin/lessons/:id/questions', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/lessons/lesson-1/questions',
       {
@@ -197,7 +197,7 @@ describe('POST /admin/lessons/:id/questions', () => {
   })
 
   it('rejects a multiple-choice question with two correct options', async () => {
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/lessons/lesson-1/questions',
       {
@@ -219,7 +219,7 @@ describe('POST /admin/lessons/:id/questions', () => {
   })
 
   it('rejects a multiple-choice question with zero correct options', async () => {
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/lessons/lesson-1/questions',
       {
@@ -241,7 +241,7 @@ describe('POST /admin/lessons/:id/questions', () => {
   })
 
   it('rejects a student', async () => {
-    const token = await createTestToken('test-secret', { role: 'student' })
+    const token = await createTestToken({ role: 'student' })
     const res = await app.request(
       '/admin/lessons/lesson-1/questions',
       {
@@ -278,7 +278,7 @@ describe('PATCH /admin/questions/:id', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/questions/q1',
       {
@@ -301,7 +301,7 @@ describe('PATCH /admin/questions/:id', () => {
     const supabase = createSupabaseMock([{ data: null, error: null }])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/questions/missing',
       {
@@ -325,7 +325,7 @@ describe('DELETE /admin/questions/:id', () => {
     const supabase = createSupabaseMock([{ data: null, error: null }])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/questions/q1',
       { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },

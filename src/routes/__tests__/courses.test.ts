@@ -117,7 +117,7 @@ describe('GET /courses/:slug', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await app.request(
       '/courses/web-dev-101',
       { headers: { Authorization: `Bearer ${token}` } },

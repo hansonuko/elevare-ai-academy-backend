@@ -115,7 +115,7 @@ describe('PUT /progress/lessons/:lessonId', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await putProgress({ completed: true }, token)
     expect(res.status).toBe(400)
   })
@@ -148,7 +148,7 @@ describe('POST /progress/lessons/:lessonId/quiz-submit', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await submitQuiz(
       { answers: [{ questionId: '11111111-1111-4111-8111-111111111111', optionId: '33333333-3333-4333-8333-333333333333' }] },
       token,
@@ -199,7 +199,7 @@ describe('POST /progress/lessons/:lessonId/quiz-submit', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await submitQuiz(
       {
         answers: [
@@ -248,7 +248,7 @@ describe('POST /progress/lessons/:lessonId/quiz-submit', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await submitQuiz({ answers: [{ questionId: '11111111-1111-4111-8111-111111111111', optionId: '33333333-3333-4333-8333-333333333333' }] }, token)
     expect(res.status).toBe(200)
     const body = (await res.json()) as { results: { questionId: string; isCorrect: boolean; correctOptionId?: string }[] }
@@ -265,7 +265,7 @@ describe('POST /progress/lessons/:lessonId/quiz-submit', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await submitQuiz({ answers: [{ questionId: '11111111-1111-4111-8111-111111111111', optionId: '33333333-3333-4333-8333-333333333333' }] }, token)
     expect(res.status).toBe(400)
   })
