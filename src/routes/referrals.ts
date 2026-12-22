@@ -204,9 +204,13 @@ referrals.post('/verify', async (c) => {
         .eq('ip', ip)
         .gte('created_at', windowStart)
 
-      if ((count ?? 0) >= FRAUD_VELOCITY_THRESHOLD) {
+      // `count` is prior referrals sharing this IP — this signup's own row doesn't carry
+      // `ip` yet (that's set below), so it isn't included in the count. +1 accounts for it,
+      // so the threshold is met on the signup that makes it the Nth, not the N+1th.
+      const totalWithThisIp = (count ?? 0) + 1
+      if (totalWithThisIp >= FRAUD_VELOCITY_THRESHOLD) {
         fraudFlag = true
-        fraudReason = `${count} referral signups from this IP in the last ${FRAUD_VELOCITY_WINDOW_HOURS}h`
+        fraudReason = `${totalWithThisIp} referral signups from this IP in the last ${FRAUD_VELOCITY_WINDOW_HOURS}h`
       }
     }
   }

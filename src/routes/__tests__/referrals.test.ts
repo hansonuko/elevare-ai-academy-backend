@@ -155,11 +155,14 @@ describe('POST /referrals/verify', () => {
     expect(await res.json()).toEqual({ verified: true, fraudFlag: true })
   })
 
-  it('flags on IP velocity when the count meets the threshold', async () => {
+  it('flags on IP velocity once this signup makes it the Nth with this IP', async () => {
+    // 2 *prior* referrals already share this IP — this signup is the 3rd, which is the
+    // configured threshold. The count query can't see this signup's own row yet (its `ip`
+    // column isn't set until the update below), so the route must account for +1 itself.
     const supabase = createSupabaseMock([
       { data: { id: 'ref-1', referrer_id: 'referrer-1', status: 'signed_up' }, error: null },
       { data: { last_signup_ip: '9.9.9.9' }, error: null },
-      { data: null, error: null, count: 3 },
+      { data: null, error: null, count: 2 },
       { data: null, error: null },
       { data: null, error: null },
     ])
@@ -169,5 +172,21 @@ describe('POST /referrals/verify', () => {
     const res = await verify(token, '1.2.3.4')
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ verified: true, fraudFlag: true })
+  })
+
+  it('does not flag velocity when below the threshold', async () => {
+    const supabase = createSupabaseMock([
+      { data: { id: 'ref-1', referrer_id: 'referrer-1', status: 'signed_up' }, error: null },
+      { data: { last_signup_ip: '9.9.9.9' }, error: null },
+      { data: null, error: null, count: 1 },
+      { data: null, error: null },
+      { data: null, error: null },
+    ])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const token = await createTestToken()
+    const res = await verify(token, '1.2.3.4')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ verified: true, fraudFlag: false })
   })
 })
