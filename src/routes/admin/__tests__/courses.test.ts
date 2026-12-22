@@ -8,7 +8,7 @@ vi.mock('../../../lib/supabase', () => ({ getSupabaseClient: getSupabaseClientMo
 
 const testEnv = {
   APP_BASE_URL: 'http://localhost:3000',
-  SUPABASE_JWT_SECRET: 'test-secret',
+  SUPABASE_URL: 'https://test.supabase.co',
 } as unknown as Env
 
 beforeEach(() => {
@@ -26,7 +26,7 @@ describe('POST /admin/courses', () => {
   })
 
   it('rejects a student', async () => {
-    const token = await createTestToken('test-secret', { role: 'student' })
+    const token = await createTestToken({ role: 'student' })
     const res = await app.request(
       '/admin/courses',
       {
@@ -55,7 +55,7 @@ describe('POST /admin/courses', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/courses',
       {
@@ -71,7 +71,7 @@ describe('POST /admin/courses', () => {
   })
 
   it('rejects an invalid slug', async () => {
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/courses',
       {
@@ -90,7 +90,7 @@ describe('POST /admin/courses', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret', { role: 'admin' })
+    const token = await createTestToken({ role: 'admin' })
     const res = await app.request(
       '/admin/courses',
       {
@@ -109,7 +109,7 @@ describe('DELETE /admin/courses/:id', () => {
     const supabase = createSupabaseMock([{ data: null, error: null }])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret', { role: 'super_admin' })
+    const token = await createTestToken({ role: 'super_admin' })
     const res = await app.request(
       '/admin/courses/course-1',
       { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },

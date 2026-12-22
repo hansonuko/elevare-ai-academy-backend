@@ -8,7 +8,7 @@ vi.mock('../../lib/supabase', () => ({ getSupabaseClient: getSupabaseClientMock 
 
 const testEnv = {
   APP_BASE_URL: 'http://localhost:3000',
-  SUPABASE_JWT_SECRET: 'test-secret',
+  SUPABASE_URL: 'https://test.supabase.co',
 } as unknown as Env
 
 beforeEach(() => {
@@ -51,7 +51,7 @@ describe('PUT /progress/lessons/:lessonId', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await putProgress({ completed: true }, token)
     expect(res.status).toBe(200)
     const body = (await res.json()) as { certificate: { id: string } | null }
@@ -75,7 +75,7 @@ describe('PUT /progress/lessons/:lessonId', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await putProgress({ completed: true }, token)
     expect(res.status).toBe(200)
     const body = (await res.json()) as { certificate: { id: string } | null }
@@ -97,7 +97,7 @@ describe('PUT /progress/lessons/:lessonId', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await putProgress({ completed: true }, token)
     expect(res.status).toBe(200)
     const body = (await res.json()) as { certificate: { id: string } | null }
@@ -280,7 +280,7 @@ describe('GET /progress/courses/:courseId', () => {
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
-    const token = await createTestToken('test-secret')
+    const token = await createTestToken()
     const res = await app.request(
       '/progress/courses/course-1',
       { headers: { Authorization: `Bearer ${token}` } },

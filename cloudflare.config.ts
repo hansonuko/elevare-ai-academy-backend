@@ -11,7 +11,9 @@ export default defineConfig({
       // see docs/02-architecture-and-stack.md §1.
       SUPABASE_URL: bindings.text('https://inggmszfzfoksiamejhw.supabase.co'),
       SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
-      SUPABASE_JWT_SECRET: bindings.secret(),
+      // JWT verification uses the project's JWKS endpoint (SUPABASE_URL + well-known path,
+      // see middleware/auth.ts) — Supabase signs tokens with ES256 asymmetric keys, not a
+      // static HS256 secret, so there's no secret binding to declare here.
 
       // Paystack (enrollment payments + referral payouts).
       PAYSTACK_SECRET_KEY: bindings.secret(),
