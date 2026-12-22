@@ -28,6 +28,14 @@ type AuthVariables = {
  * token unconditionally (no secret value could have fixed that — the verification method
  * itself was wrong for this project). `verifyWithJwks` fetches the project's public keys and
  * verifies against those instead; `cf.cacheTtl` avoids re-fetching the JWKS on every request.
+ *
+ * `iat` validation is explicitly disabled: hono's check has no clock-skew tolerance (it's a
+ * hard `now < iat` comparison, no leeway option), and real clock drift between Supabase's
+ * servers and wherever this Worker runs intermittently puts a token's `iat` a second or so
+ * ahead — found via repeated real-token verification during Phase 3 testing, several requests
+ * in a row rejected valid tokens this way. `exp`/`nbf` (left enabled) are what actually protect
+ * against a stale or not-yet-valid token being replayed; `iat` being "in the future" by a
+ * second carries no real security meaning here.
  */
 export const requireAuth = createMiddleware<{ Bindings: Env; Variables: AuthVariables }>(
   async (c, next) => {
@@ -45,6 +53,7 @@ export const requireAuth = createMiddleware<{ Bindings: Env; Variables: AuthVari
         {
           jwks_uri: `${c.env.SUPABASE_URL}/auth/v1/.well-known/jwks.json`,
           allowedAlgorithms: ['ES256'],
+          verification: { iat: false },
         },
         { cf: { cacheTtl: 600 } },
       )) as SupabaseJwtPayload
