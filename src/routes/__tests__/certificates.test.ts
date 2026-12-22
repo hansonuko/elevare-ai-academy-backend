@@ -27,6 +27,7 @@ describe('GET /certificates/verify/:code', () => {
       valid: true,
       courseTitle: 'Web Dev 101',
       issuedAt: '2026-01-01T00:00:00Z',
+      pdfUrl: null,
     })
   })
 
