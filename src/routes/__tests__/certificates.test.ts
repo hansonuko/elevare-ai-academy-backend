@@ -5,7 +5,7 @@ import { createSupabaseMock } from '../../test-helpers/supabase-mock'
 const { getSupabaseClientMock } = vi.hoisted(() => ({ getSupabaseClientMock: vi.fn() }))
 vi.mock('../../lib/supabase', () => ({ getSupabaseClient: getSupabaseClientMock }))
 
-const testEnv = { APP_BASE_URL: 'http://localhost:3000' } as Env
+const testEnv = { APP_BASE_URL: 'http://localhost:3000' } as unknown as Env
 
 beforeEach(() => {
   getSupabaseClientMock.mockReset()

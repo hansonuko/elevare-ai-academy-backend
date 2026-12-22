@@ -9,7 +9,7 @@ export default defineConfig({
     env: {
       // Supabase (Postgres + Auth), accessed over REST/RPC — no direct DB connection,
       // see docs/02-architecture-and-stack.md §1.
-      SUPABASE_URL: bindings.text(''),
+      SUPABASE_URL: bindings.text('https://inggmszfzfoksiamejhw.supabase.co'),
       SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
       SUPABASE_JWT_SECRET: bindings.secret(),
 
@@ -23,15 +23,15 @@ export default defineConfig({
 
       // Cloudinary (media). API key is non-sensitive on its own; the secret is what
       // actually signs upload requests.
-      CLOUDINARY_CLOUD_NAME: bindings.text(''),
-      CLOUDINARY_API_KEY: bindings.text(''),
+      CLOUDINARY_CLOUD_NAME: bindings.text('nob1qkaa'),
+      CLOUDINARY_API_KEY: bindings.text('118824232874481'),
       CLOUDINARY_API_SECRET: bindings.secret(),
 
       // Cloudflare Turnstile (bot/fraud defense on signup, login, withdrawal requests).
       TURNSTILE_SECRET_KEY: bindings.secret(),
 
       // App config.
-      APP_BASE_URL: bindings.text('http://localhost:3000'),
+      APP_BASE_URL: bindings.text('https://elevare-ai-academy-frontend.eltraining.workers.dev'),
       ADMIN_ALERT_EMAIL: bindings.text(''),
       CRON_SECRET: bindings.secret(),
 
