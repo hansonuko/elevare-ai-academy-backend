@@ -70,4 +70,71 @@ describe('GET /courses/:slug', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ slug: 'web-dev-101' })
   })
+
+  it('never leaks a quiz question correct answer to the student', async () => {
+    const supabase = createSupabaseMock([
+      {
+        data: {
+          id: 'c1',
+          title: 'Web Dev 101',
+          slug: 'web-dev-101',
+          modules: [
+            {
+              id: 'm1',
+              title: 'Intro',
+              lessons: [
+                {
+                  id: 'l1',
+                  title: 'Quiz',
+                  content_type: 'quiz',
+                  quiz_questions: [
+                    {
+                      id: 'q1',
+                      question_type: 'multiple_choice',
+                      prompt: 'Pick one',
+                      position: 0,
+                      options: [
+                        { id: 'o1', text: 'Wrong', isCorrect: false },
+                        { id: 'o2', text: 'Right', isCorrect: true },
+                      ],
+                    },
+                    {
+                      id: 'q2',
+                      question_type: 'short_answer',
+                      prompt: 'Capital of France?',
+                      position: 1,
+                      options: null,
+                      correct_answer: 'Paris',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        error: null,
+      },
+    ])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const token = await createTestToken('test-secret')
+    const res = await app.request(
+      '/courses/web-dev-101',
+      { headers: { Authorization: `Bearer ${token}` } },
+      testEnv,
+    )
+    expect(res.status).toBe(200)
+    const bodyText = await res.text()
+    expect(bodyText).not.toContain('isCorrect')
+    expect(bodyText).not.toContain('correct_answer')
+    expect(bodyText).not.toContain('Paris')
+
+    const body = JSON.parse(bodyText) as {
+      modules: { lessons: { quiz_questions: { options: { id: string; text: string }[] | null }[] }[] }[]
+    }
+    expect(body.modules[0].lessons[0].quiz_questions[0].options).toEqual([
+      { id: 'o1', text: 'Wrong' },
+      { id: 'o2', text: 'Right' },
+    ])
+  })
 })
