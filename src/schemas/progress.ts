@@ -1,8 +1,9 @@
 import { z } from 'zod'
 
+// quizScore is deliberately not accepted here anymore — quiz lessons are graded
+// server-side via POST /progress/lessons/:lessonId/quiz-submit (see schemas/quiz.ts).
 export const updateLessonProgressSchema = z.object({
   completed: z.boolean(),
-  quizScore: z.number().int().min(0).max(100).optional(),
 })
 
 export type UpdateLessonProgressInput = z.infer<typeof updateLessonProgressSchema>
