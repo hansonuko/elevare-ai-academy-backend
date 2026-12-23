@@ -58,22 +58,24 @@ describe('confirmUserEmail', () => {
 })
 
 describe('generateMagicLink', () => {
-  it('returns the action link from the admin API', async () => {
+  it('returns the hashed token from the admin API, not the raw action_link', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ action_link: 'https://test.supabase.co/auth/v1/verify?token=abc' }),
+      json: async () => ({
+        action_link: 'https://test.supabase.co/auth/v1/verify?token=abc',
+        hashed_token: 'abc',
+      }),
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    const result = await generateMagicLink(testEnv, 'ada@example.com', 'https://app.example.com')
-    expect(result).toEqual({ actionLink: 'https://test.supabase.co/auth/v1/verify?token=abc' })
+    const result = await generateMagicLink(testEnv, 'ada@example.com')
+    expect(result).toEqual({ tokenHash: 'abc' })
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('https://test.supabase.co/auth/v1/admin/generate_link')
     expect(JSON.parse(init.body as string)).toEqual({
       type: 'magiclink',
       email: 'ada@example.com',
-      options: { redirect_to: 'https://app.example.com' },
     })
   })
 })

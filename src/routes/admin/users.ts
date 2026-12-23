@@ -159,10 +159,10 @@ adminUsers.post('/users/:id/impersonate', zValidator('json', impersonateSchema),
     throw new HTTPException(404, { message: 'User not found' })
   }
 
-  let actionLink: string
+  let tokenHash: string
   try {
-    const result = await generateMagicLink(c.env, email, c.env.APP_BASE_URL)
-    actionLink = result.actionLink
+    const result = await generateMagicLink(c.env, email)
+    tokenHash = result.tokenHash
   } catch (err) {
     console.error('Failed to generate impersonation link', err)
     throw new HTTPException(500, { message: 'Failed to generate impersonation link' })
@@ -176,7 +176,7 @@ adminUsers.post('/users/:id/impersonate', zValidator('json', impersonateSchema),
     reason,
   })
 
-  return c.json({ actionLink })
+  return c.json({ tokenHash })
 })
 
 async function writeAuditLog(

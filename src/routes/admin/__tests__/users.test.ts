@@ -174,7 +174,7 @@ describe('POST /admin/users/:id/impersonate', () => {
       { data: null, error: null }, // audit log insert
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
-    generateMagicLinkMock.mockResolvedValue({ actionLink: 'https://test.supabase.co/auth/v1/verify?token=abc' })
+    generateMagicLinkMock.mockResolvedValue({ tokenHash: 'abc' })
 
     const token = await createTestToken({ sub: 'admin-1', role: 'admin' })
     const res = await app.request(
@@ -183,8 +183,8 @@ describe('POST /admin/users/:id/impersonate', () => {
       testEnv,
     )
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ actionLink: 'https://test.supabase.co/auth/v1/verify?token=abc' })
-    expect(generateMagicLinkMock).toHaveBeenCalledWith(testEnv, 'ada@example.com', 'http://localhost:3000')
+    expect(await res.json()).toEqual({ tokenHash: 'abc' })
+    expect(generateMagicLinkMock).toHaveBeenCalledWith(testEnv, 'ada@example.com')
     expect(supabase.from).toHaveBeenCalledWith('audit_logs')
   })
 
