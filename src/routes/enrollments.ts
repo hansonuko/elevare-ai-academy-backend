@@ -97,7 +97,7 @@ enrollments.post('/', zValidator('json', createEnrollmentSchema), async (c) => {
     email,
     amountNgn: courseRow.price_ngn,
     reference,
-    callbackUrl: `${c.env.APP_BASE_URL}/checkout/callback?enrollmentId=${enrollmentId}`,
+    callbackUrl: `${c.env.APP_BASE_URL}/dashboard/checkout/callback?enrollmentId=${enrollmentId}`,
   })
 
   return c.json({
