@@ -80,9 +80,11 @@ export default defineConfig({
       APP_BASE_URL: bindings.text('https://elevare-ai-academy-frontend.eltraining.workers.dev'),
       // Destination for the payout-reconciliation reversal alert and the daily backup-export
       // email (src/jobs/reconcile-payouts.ts, src/jobs/export-backup.ts) — both jobs treat an
-      // empty value as "not configured yet" and skip rather than erroring. Still blank; set a
-      // real inbox before relying on either job's output.
-      ADMIN_ALERT_EMAIL: bindings.text(''),
+      // empty value as "not configured yet" and skip rather than erroring. A secret, not a
+      // plain env var like the rest of "App config" — it's the founder's real personal inbox,
+      // and both repos are public, so this one address doesn't get the same "fine to commit"
+      // treatment as RESEND_FROM_EMAIL/APP_BASE_URL above it.
+      ADMIN_ALERT_EMAIL: bindings.secret(),
       CRON_SECRET: bindings.secret(),
 
       // Business rules — read from config, never hardcoded in route/service code.
