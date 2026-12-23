@@ -87,4 +87,31 @@ describe('POST /webhooks/paystack', () => {
     expect(await secondRes.json()).toMatchObject({ duplicate: true })
     expect(retrySupabase.rpc).not.toHaveBeenCalled()
   })
+
+  it('ensures the referrer’s branch room once a referral it owns is paid', async () => {
+    const signature = await signHex('sk_test_secret', chargeSuccessBody)
+
+    const supabase = createSupabaseMock(
+      [
+        { data: [{ provider: 'paystack', event_id: 'charge.success:555' }], error: null }, // webhook_events upsert
+        { data: { user_id: 'u1', course_id: 'c1', courses: { title: 'Web Dev 101' } }, error: null }, // enrollment
+        { data: null, error: null }, // student profile (email) lookup
+        { data: { referrer_id: 'referrer-1' }, error: null }, // paid referral lookup
+        { data: null, error: null }, // referrer profile (email) lookup
+      ],
+      [
+        { data: null, error: null }, // process_paystack_payment
+        { data: 'room-1', error: null }, // ensure_referral_branch_room
+      ],
+    )
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const res = await app.request(
+      '/webhooks/paystack',
+      { method: 'POST', body: chargeSuccessBody, headers: { 'x-paystack-signature': signature } },
+      testEnv,
+    )
+    expect(res.status).toBe(200)
+    expect(supabase.rpc).toHaveBeenCalledWith('ensure_referral_branch_room', { p_referrer_id: 'referrer-1' })
+  })
 })

@@ -159,6 +159,7 @@ describe('POST /referrals/verify', () => {
     const res = await verify(token, '1.2.3.4')
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ verified: true, fraudFlag: false })
+    expect(supabase.rpc).toHaveBeenCalledWith('ensure_referral_branch_room', { p_referrer_id: 'referrer-1' })
   })
 
   it('flags when the signup IP matches the referrer’s own last IP', async () => {
