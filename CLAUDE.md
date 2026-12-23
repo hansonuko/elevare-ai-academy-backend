@@ -68,6 +68,11 @@ successor to Wrangler) and the bindings system; don't contradict it here.
   numbers, wherever Paystack's flow allows it.
 - **Fraud/self-referral checks run before a referral is marked `verified`**, not after —
   see the fraud heuristics in `../docs/05-security-and-compliance.md`.
+- **The platform absorbs Paystack's transfer fee on referrer payouts** (confirmed
+  2026-12-23) — a withdrawal of `X` NGN from a referrer's Available balance must initiate a
+  Paystack Transfer for the full `X`, never `X` minus the processor's fee. The fee is a
+  platform operating cost, accounted for separately, not deducted from `wallet_transactions`
+  or the referrer-visible balance.
 
 ## Jobs (Cron Triggers)
 - Refund-window balance release (pending → available).
