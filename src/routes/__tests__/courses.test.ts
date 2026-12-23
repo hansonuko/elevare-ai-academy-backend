@@ -71,6 +71,40 @@ describe('GET /courses/:slug', () => {
     expect(await res.json()).toMatchObject({ slug: 'web-dev-101' })
   })
 
+  it('blocks a priced course behind a 402 until the student has a paid enrollment', async () => {
+    const supabase = createSupabaseMock([
+      { data: { id: 'c1', title: 'Web Dev 101', slug: 'web-dev-101', price_ngn: 50000, modules: [] }, error: null },
+      { data: { status: 'pending' }, error: null },
+    ])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const token = await createTestToken()
+    const res = await app.request(
+      '/courses/web-dev-101',
+      { headers: { Authorization: `Bearer ${token}` } },
+      testEnv,
+    )
+    expect(res.status).toBe(402)
+    expect(await res.json()).toMatchObject({ error: 'payment_required', courseId: 'c1', priceNgn: 50000 })
+  })
+
+  it('allows a priced course once the student has a paid enrollment', async () => {
+    const supabase = createSupabaseMock([
+      { data: { id: 'c1', title: 'Web Dev 101', slug: 'web-dev-101', price_ngn: 50000, modules: [] }, error: null },
+      { data: { status: 'paid' }, error: null },
+    ])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const token = await createTestToken()
+    const res = await app.request(
+      '/courses/web-dev-101',
+      { headers: { Authorization: `Bearer ${token}` } },
+      testEnv,
+    )
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ slug: 'web-dev-101' })
+  })
+
   it('never leaks a quiz question correct answer to the student', async () => {
     const supabase = createSupabaseMock([
       {

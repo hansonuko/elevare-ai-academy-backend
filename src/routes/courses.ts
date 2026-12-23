@@ -58,9 +58,10 @@ function sanitizeCourseForStudent(course: CourseRow) {
 
 // Mounted at /courses. GET / is the public marketing catalog (published courses only, no
 // lesson detail — docs/01-blueprint.md §3.3). GET /:slug requires auth and returns the full
-// module/lesson tree for the dashboard course player. Access here is auth-only, not
-// enrollment-gated — see the Phase 2 migration notes; real paywalling lands with Paystack
-// Checkout in Phase 4.
+// module/lesson tree for the dashboard course player — gated by a paid enrollment for any
+// course with a non-zero price (Phase 2 shipped auth-only access on purpose, with real
+// paywalling deferred to Phase 4's Paystack Checkout; this is that gate). A free
+// (`price_ngn = 0`) course stays auth-only, no enrollment row required.
 export const courses = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
 
 courses.get('/', async (c) => {
@@ -79,6 +80,7 @@ courses.get('/', async (c) => {
 })
 
 courses.get('/:slug', requireAuth, async (c) => {
+  const userId = c.get('userId')
   const supabase = getSupabaseClient(c.env)
   const { data: course, error } = await supabase
     .from('courses')
@@ -96,5 +98,28 @@ courses.get('/:slug', requireAuth, async (c) => {
   if (!course) {
     throw new HTTPException(404, { message: 'Course not found' })
   }
-  return c.json(sanitizeCourseForStudent(course as unknown as CourseRow))
+
+  const courseRow = course as unknown as CourseRow
+  if (courseRow.price_ngn > 0) {
+    const { data: enrollment } = await supabase
+      .from('enrollments')
+      .select('status')
+      .eq('user_id', userId)
+      .eq('course_id', courseRow.id)
+      .maybeSingle()
+
+    if ((enrollment as { status?: string } | null)?.status !== 'paid') {
+      return c.json(
+        {
+          error: 'payment_required',
+          courseId: courseRow.id,
+          title: courseRow.title,
+          priceNgn: courseRow.price_ngn,
+        },
+        402,
+      )
+    }
+  }
+
+  return c.json(sanitizeCourseForStudent(courseRow))
 })

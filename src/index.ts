@@ -8,6 +8,8 @@ import { courses } from './routes/courses'
 import { progress } from './routes/progress'
 import { certificates } from './routes/certificates'
 import { referrals } from './routes/referrals'
+import { enrollments } from './routes/enrollments'
+import { webhooks } from './routes/webhooks'
 
 const app = new Hono<{ Bindings: Env }>()
 
@@ -34,5 +36,7 @@ app.route('/courses', courses)
 app.route('/progress', progress)
 app.route('/certificates', certificates)
 app.route('/referrals', referrals)
+app.route('/enrollments', enrollments)
+app.route('/webhooks', webhooks)
 
 export default app
