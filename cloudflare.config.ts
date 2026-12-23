@@ -28,13 +28,12 @@ export default defineConfig({
       // same secret key — Paystack has no separate webhook-signing secret to configure, see
       // lib/paystack.ts's verifyPaystackSignature.
       PAYSTACK_SECRET_KEY: bindings.secret(),
-      // Not a secret — a subaccount code (e.g. "ACCT_xxx") only works when paired with the
-      // account's own secret key. The founder's Paystack account serves multiple projects;
-      // this routes Elevare's enrollment payments to a dedicated subaccount so settlement
-      // stays separate from the other project's revenue. Passed as the `subaccount` param
-      // on `/transaction/initialize`. Blank until the founder creates the subaccount in the
-      // Paystack dashboard (Settings → Subaccounts) and provides the code.
-      PAYSTACK_SUBACCOUNT_CODE: bindings.text(''),
+      // Not a secret — a subaccount code only works when paired with the account's own
+      // secret key. The founder's Paystack account serves multiple projects; this routes
+      // Elevare's enrollment payments to a dedicated subaccount so settlement stays separate
+      // from the other project's revenue. Passed as the `subaccount` param on
+      // `/transaction/initialize`. Real value provided 2026-12-24.
+      PAYSTACK_SUBACCOUNT_CODE: bindings.text('ACCT_ap8ams231o4jvd0'),
 
       // Resend (transactional email). Domain confirmed verified 2026-12-23.
       RESEND_API_KEY: bindings.secret(),
