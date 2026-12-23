@@ -13,6 +13,15 @@ import { webhooks } from './routes/webhooks'
 import { wallet } from './routes/wallet'
 import { adminPayouts } from './routes/admin/payouts'
 import { releaseRefundWindowCommissions } from './jobs/release-refund-window'
+import { reconcilePayouts } from './jobs/reconcile-payouts'
+import { pingSupabaseKeepAlive } from './jobs/supabase-keep-alive'
+import { exportCriticalTablesBackup } from './jobs/export-backup'
+import {
+  REFUND_WINDOW_RELEASE_CRON,
+  PAYOUT_RECONCILIATION_CRON,
+  SUPABASE_KEEP_ALIVE_CRON,
+  BACKUP_EXPORT_CRON,
+} from './lib/cron-schedules'
 
 const app = new Hono<{ Bindings: Env }>()
 
@@ -52,7 +61,25 @@ export { app }
 
 export default {
   fetch: app.fetch,
-  scheduled: async (_controller, env) => {
-    await releaseRefundWindowCommissions(env)
+  // Every Cron Trigger declared in cloudflare.config.ts's `triggers` array invokes this same
+  // `scheduled()` handler — `controller.cron` is which schedule actually fired, so this
+  // dispatches to exactly one job per invocation rather than running all four every time.
+  scheduled: async (controller, env) => {
+    switch (controller.cron) {
+      case REFUND_WINDOW_RELEASE_CRON:
+        await releaseRefundWindowCommissions(env)
+        break
+      case PAYOUT_RECONCILIATION_CRON:
+        await reconcilePayouts(env)
+        break
+      case SUPABASE_KEEP_ALIVE_CRON:
+        await pingSupabaseKeepAlive(env)
+        break
+      case BACKUP_EXPORT_CRON:
+        await exportCriticalTablesBackup(env)
+        break
+      default:
+        console.error(`scheduled(): unrecognized cron "${controller.cron}"`)
+    }
   },
 } satisfies ExportedHandler<Env>

@@ -1,19 +1,47 @@
 import { bindings, defineConfig, triggers } from 'cf/config'
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' }
 
+// Deliberately NOT imported from src/lib/cron-schedules.ts, which is the real source of
+// truth these values are copied from (src/index.ts's `scheduled()` handler imports it
+// directly). A plain import of that same file from *this* file broke the dev bundler —
+// `vite-plugin-cloudflare`'s dev server failed with "Failed to load url
+// /src/lib/cron-schedules.ts ... Does the file exist?" the moment both the worker
+// entrypoint's special `with { type: 'cf-worker' }` import graph and this file's ordinary
+// Node-context import graph pulled in the same module. Same bundler-fragility class as every
+// other "a module gets imported from two different graphs" issue this codebase has hit (see
+// backend/CLAUDE.md's PDF-writer/postgrest-js notes) — the fix here is simpler than those:
+// just don't share the import, keep these four strings in sync by hand. If you change one
+// side, change the other; `src/__tests__/index.test.ts` doesn't (and can't easily) assert
+// they match, so there's no test to catch drift.
+const REFUND_WINDOW_RELEASE_CRON = '0 * * * *'
+const PAYOUT_RECONCILIATION_CRON = '*/30 * * * *'
+const SUPABASE_KEEP_ALIVE_CRON = '0 6 * * *'
+const BACKUP_EXPORT_CRON = '30 6 * * *'
+
 export default defineConfig({
   worker: {
     name: 'elevare-ai-academy-backend',
     compatibilityDate: '2026-12-16',
     entrypoint,
     triggers: [
-      // Refund-window release (backend/CLAUDE.md's "Jobs" list, first item) — hourly is
-      // frequent enough that a commission never sits AVAILABLE-eligible for long without
-      // actually becoming available, without being wastefully frequent. The other three
-      // jobs on that list (payout reconciliation, Supabase keep-alive ping, scheduled
-      // export) aren't built yet — this schedule only drives the one `scheduled()` handler
-      // that exists so far.
-      triggers.scheduled({ schedule: '0 * * * *' }),
+      // All four jobs backend/CLAUDE.md's "Jobs (Cron Triggers)" list promises. Every entry
+      // invokes the same `scheduled()` handler in src/index.ts, which dispatches on
+      // `controller.cron` — see the comment above these constants for why the schedule
+      // strings are copied here rather than imported from their source of truth.
+      //
+      // Refund-window release: hourly is frequent enough that a commission never sits
+      // AVAILABLE-eligible for long without actually becoming available, without being
+      // wastefully frequent.
+      triggers.scheduled({ schedule: REFUND_WINDOW_RELEASE_CRON }),
+      // Payout reconciliation: every 30 minutes — money correctness, so check meaningfully
+      // more often than the other three, which are bookkeeping/safety-net jobs.
+      triggers.scheduled({ schedule: PAYOUT_RECONCILIATION_CRON }),
+      // Supabase keep-alive: once a day is far more than enough to stay under the free
+      // tier's week-of-inactivity pause threshold.
+      triggers.scheduled({ schedule: SUPABASE_KEEP_ALIVE_CRON }),
+      // Scheduled backup export: once a day, off-peak, staggered a few minutes after the
+      // keep-alive ping just so their logs don't interleave.
+      triggers.scheduled({ schedule: BACKUP_EXPORT_CRON }),
     ],
     env: {
       // Supabase (Postgres + Auth), accessed over REST/RPC — no direct DB connection,
@@ -50,6 +78,10 @@ export default defineConfig({
 
       // App config.
       APP_BASE_URL: bindings.text('https://elevare-ai-academy-frontend.eltraining.workers.dev'),
+      // Destination for the payout-reconciliation reversal alert and the daily backup-export
+      // email (src/jobs/reconcile-payouts.ts, src/jobs/export-backup.ts) — both jobs treat an
+      // empty value as "not configured yet" and skip rather than erroring. Still blank; set a
+      // real inbox before relying on either job's output.
       ADMIN_ALERT_EMAIL: bindings.text(''),
       CRON_SECRET: bindings.secret(),
 

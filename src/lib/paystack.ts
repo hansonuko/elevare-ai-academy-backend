@@ -180,6 +180,18 @@ export async function createTransferRecipient(
 }
 
 /**
+ * Looks up a transfer's real, current status by the `transfer_code` we got back from
+ * `initiateTransfer` — Paystack transfers settle asynchronously, so "the API call to start it
+ * didn't throw" (what `initiateTransfer` tells you) and "the money actually arrived" (what
+ * this tells you) are genuinely different facts. Used by the payout reconciliation job
+ * (`src/jobs/reconcile-payouts.ts`), never at withdrawal time itself.
+ */
+export async function fetchTransferStatus(env: Env, transferCode: string): Promise<{ status: string }> {
+  const data = await paystackRequest<{ status: string }>(env, `/transfer/${encodeURIComponent(transferCode)}`)
+  return { status: data.status }
+}
+
+/**
  * Pays a referrer's withdrawal out to their bank account. `amountNgn` is the full amount the
  * referrer requested — the platform absorbs Paystack's transfer fee (confirmed 2026-12-23,
  * see backend/CLAUDE.md), so this never deducts a fee before sending.

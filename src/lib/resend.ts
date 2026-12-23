@@ -16,7 +16,14 @@ export function isResendConfigured(env: Env): boolean {
 
 export async function sendEmail(
   env: Env,
-  input: { to: string; subject: string; html: string },
+  input: {
+    to: string
+    subject: string
+    html: string
+    // Base64-encoded content, same shape Resend's own API expects — used by the scheduled
+    // backup export (src/jobs/export-backup.ts) to attach a JSON snapshot.
+    attachments?: { filename: string; contentBase64: string }[]
+  },
 ): Promise<void> {
   if (!isResendConfigured(env)) return
 
@@ -31,6 +38,7 @@ export async function sendEmail(
       to: input.to,
       subject: input.subject,
       html: input.html,
+      attachments: input.attachments?.map((a) => ({ filename: a.filename, content: a.contentBase64 })),
     }),
   })
 
