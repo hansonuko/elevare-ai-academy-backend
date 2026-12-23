@@ -78,6 +78,16 @@ export default defineConfig({
 
       // App config.
       APP_BASE_URL: bindings.text('https://elevare-ai-academy-frontend.eltraining.workers.dev'),
+      // CORS allow-list (src/index.ts) — comma-separated, no spaces. The frontend now serves
+      // from three hostnames (added 2026-12-23: the apex custom domain and the staff-only
+      // admin subdomain, alongside the original workers.dev URL), so a single APP_BASE_URL
+      // comparison started rejecting two of the three with no Access-Control-Allow-Origin
+      // header, which the browser surfaces as a generic "Failed to fetch" on every screen —
+      // found live the same day. Kept separate from APP_BASE_URL itself, which still means
+      // one canonical URL (used in referral links, emails) and shouldn't become a list.
+      ALLOWED_ORIGINS: bindings.text(
+        'https://elevare-ai-academy-frontend.eltraining.workers.dev,https://elevareaiacademy.online,https://dashsff.elevareaiacademy.online',
+      ),
       // Destination for the payout-reconciliation reversal alert and the daily backup-export
       // email (src/jobs/reconcile-payouts.ts, src/jobs/export-backup.ts) — both jobs treat an
       // empty value as "not configured yet" and skip rather than erroring. A secret, not a
