@@ -35,7 +35,10 @@ const app = new Hono<{ Bindings: Env }>()
 app.use(
   '*',
   cors({
-    origin: (origin, c) => (origin === c.env.APP_BASE_URL ? origin : null),
+    origin: (origin, c) => {
+      const allowed = (c.env.ALLOWED_ORIGINS ?? '').split(',')
+      return allowed.includes(origin) ? origin : null
+    },
     credentials: true,
   }),
 )
