@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import app from '../../index'
+import { app } from '../../index'
 import { createTestToken } from '../../test-helpers/auth'
 import { createSupabaseMock } from '../../test-helpers/supabase-mock'
 
@@ -31,7 +31,13 @@ describe('GET /referrals/me', () => {
         ],
         error: null,
       },
-      { data: [{ id: 'u1', email: 'one@example.com' }, { id: 'u2', email: 'two@example.com' }], error: null },
+      {
+        data: [
+          { id: 'u1', email: 'one@example.com', full_name: 'Uno Student' },
+          { id: 'u2', email: 'two@example.com', full_name: null },
+        ],
+        error: null,
+      },
     ])
     getSupabaseClientMock.mockReturnValue(supabase)
 
@@ -44,8 +50,22 @@ describe('GET /referrals/me', () => {
       funnel: { signedUp: 2, verified: 1, paid: 0 },
       teamSize: 2,
       directReferrals: [
-        { id: 'r1', referredEmail: 'one@example.com', status: 'verified', createdAt: '2026-01-01T00:00:00Z' },
-        { id: 'r2', referredEmail: 'two@example.com', status: 'signed_up', createdAt: '2026-01-02T00:00:00Z' },
+        {
+          id: 'r1',
+          referredUserId: 'u1',
+          referredEmail: 'one@example.com',
+          referredName: 'Uno Student',
+          status: 'verified',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: 'r2',
+          referredUserId: 'u2',
+          referredEmail: 'two@example.com',
+          referredName: null,
+          status: 'signed_up',
+          createdAt: '2026-01-02T00:00:00Z',
+        },
       ],
     })
   })
@@ -74,7 +94,7 @@ describe('GET /referrals/team', () => {
   it('returns lessons-completed and last-active per team member', async () => {
     const supabase = createSupabaseMock([
       { data: [{ referred_id: 'u1', status: 'verified' }], error: null },
-      { data: [{ id: 'u1', email: 'one@example.com' }], error: null },
+      { data: [{ id: 'u1', email: 'one@example.com', full_name: 'Uno Student' }], error: null },
       {
         data: [
           { user_id: 'u1', completed_at: '2026-01-01T00:00:00Z' },
@@ -92,6 +112,7 @@ describe('GET /referrals/team', () => {
       {
         referredUserId: 'u1',
         referredEmail: 'one@example.com',
+        referredName: 'Uno Student',
         status: 'verified',
         lessonsCompleted: 2,
         lastActiveAt: '2026-01-05T00:00:00Z',
@@ -188,5 +209,61 @@ describe('POST /referrals/verify', () => {
     const res = await verify(token, '1.2.3.4')
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ verified: true, fraudFlag: false })
+  })
+})
+
+describe('POST /referrals/:referredId/nudge', () => {
+  async function nudge(token: string, message = 'Hey, complete your payment!') {
+    return app.request(
+      '/referrals/u1/nudge',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message }),
+      },
+      testEnv,
+    )
+  }
+
+  it('404s when the target is not one of the caller’s direct referrals', async () => {
+    const supabase = createSupabaseMock([{ data: null, error: null }])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const res = await nudge(await createTestToken())
+    expect(res.status).toBe(404)
+  })
+
+  it('409s when the referral has already paid', async () => {
+    const supabase = createSupabaseMock([{ data: { id: 'r1', status: 'paid' }, error: null }])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const res = await nudge(await createTestToken())
+    expect(res.status).toBe(409)
+  })
+
+  it('rate-limits to one nudge per pair per week', async () => {
+    const supabase = createSupabaseMock([
+      { data: { id: 'r1', status: 'signed_up' }, error: null },
+      { data: null, error: null, count: 1 },
+    ])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const res = await nudge(await createTestToken())
+    expect(res.status).toBe(429)
+  })
+
+  it('sends the nudge and logs it when everything checks out', async () => {
+    const supabase = createSupabaseMock([
+      { data: { id: 'r1', status: 'signed_up' }, error: null },
+      { data: null, error: null, count: 0 },
+      { data: { full_name: 'Referring Student', email: 'referrer@example.com' }, error: null },
+      { data: { email: 'referred@example.com' }, error: null },
+      { data: null, error: null },
+    ])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const res = await nudge(await createTestToken(), 'Please complete your payment soon!')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ sent: true })
   })
 })

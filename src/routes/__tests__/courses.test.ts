@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import app from '../../index'
+import { app } from '../../index'
 import { createTestToken } from '../../test-helpers/auth'
 import { createSupabaseMock } from '../../test-helpers/supabase-mock'
 
