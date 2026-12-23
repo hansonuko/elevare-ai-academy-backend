@@ -43,8 +43,20 @@ function formatNgn(amount: number): string {
   return `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+// Every email below interpolates at least one user-supplied string (a referrer's display
+// name, a nudge message) — escape before embedding in HTML, same XSS discipline as anywhere
+// else user content reaches a rendered surface.
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 export function enrollmentReceiptEmail(input: { courseTitle: string; amountNgn: number }): string {
-  return `<p>Thanks for enrolling in <strong>${input.courseTitle}</strong>.</p>
+  return `<p>Thanks for enrolling in <strong>${escapeHtml(input.courseTitle)}</strong>.</p>
 <p>Amount paid: <strong>${formatNgn(input.amountNgn)}</strong>.</p>
 <p>You now have full access to the course. See you inside.</p>`
 }
@@ -60,4 +72,15 @@ export function withdrawalProcessedEmail(input: { amountNgn: number; status: 'pa
     return `<p>Your withdrawal of <strong>${formatNgn(input.amountNgn)}</strong> has been sent to your bank account.</p>`
   }
   return `<p>Your withdrawal request for <strong>${formatNgn(input.amountNgn)}</strong> could not be completed, and the amount has been returned to your Available balance.</p>`
+}
+
+/**
+ * The referral payment-nudge feature (docs/01-blueprint.md §3.5): this email itself *is* the
+ * "message" — there's no in-app inbox. `message` is the referrer's own free-text composed in
+ * the dashboard; escaped like `referrerName`, since both are student-controlled.
+ */
+export function paymentNudgeEmail(input: { referrerName: string; message: string }): string {
+  return `<p><strong>${escapeHtml(input.referrerName)}</strong> sent you a reminder about completing your
+Elevare AI Academy tool-access payment:</p>
+<blockquote style="border-left: 3px solid #ccc; margin: 0; padding-left: 12px; white-space: pre-wrap;">${escapeHtml(input.message)}</blockquote>`
 }
