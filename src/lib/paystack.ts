@@ -140,6 +140,24 @@ export async function verifyTransaction(env: Env, reference: string): Promise<Ve
 }
 
 /**
+ * Looks up the account holder's name for a bank account number — Paystack's own NUBAN
+ * resolution, the standard anti-fraud/anti-typo practice for bank transfer forms (confirm
+ * the name before money moves, rather than trusting free-text the sender typed). The
+ * frontend's withdrawal form uses this to fill the account name automatically instead of
+ * asking the student to type it.
+ */
+export async function resolveAccountNumber(
+  env: Env,
+  input: { accountNumber: string; bankCode: string },
+): Promise<{ accountName: string }> {
+  const data = await paystackRequest<{ account_name: string }>(
+    env,
+    `/bank/resolve?account_number=${encodeURIComponent(input.accountNumber)}&bank_code=${encodeURIComponent(input.bankCode)}`,
+  )
+  return { accountName: data.account_name }
+}
+
+/**
  * Exchanges a bank account number for a Paystack `recipient_code` — the only bank detail
  * Elevare stores going forward, per backend/CLAUDE.md's "never store raw bank credentials"
  * rule.

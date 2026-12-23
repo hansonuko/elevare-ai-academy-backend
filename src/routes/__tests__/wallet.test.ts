@@ -6,9 +6,10 @@ import { createSupabaseMock } from '../../test-helpers/supabase-mock'
 const { getSupabaseClientMock } = vi.hoisted(() => ({ getSupabaseClientMock: vi.fn() }))
 vi.mock('../../lib/supabase', () => ({ getSupabaseClient: getSupabaseClientMock }))
 
-const { createTransferRecipientMock, initiateTransferMock } = vi.hoisted(() => ({
+const { createTransferRecipientMock, initiateTransferMock, resolveAccountNumberMock } = vi.hoisted(() => ({
   createTransferRecipientMock: vi.fn(),
   initiateTransferMock: vi.fn(),
+  resolveAccountNumberMock: vi.fn(),
 }))
 vi.mock('../../lib/paystack', async () => {
   const actual = await vi.importActual<typeof import('../../lib/paystack')>('../../lib/paystack')
@@ -16,6 +17,7 @@ vi.mock('../../lib/paystack', async () => {
     ...actual,
     createTransferRecipient: createTransferRecipientMock,
     initiateTransfer: initiateTransferMock,
+    resolveAccountNumber: resolveAccountNumberMock,
   }
 })
 
@@ -28,7 +30,6 @@ const testEnv = {
 
 const withdrawBody = {
   amountNgn: 8000,
-  accountName: 'Jane Student',
   accountNumber: '0123456789',
   bankCode: '058',
 }
@@ -37,6 +38,8 @@ beforeEach(() => {
   getSupabaseClientMock.mockReset()
   createTransferRecipientMock.mockReset()
   initiateTransferMock.mockReset()
+  resolveAccountNumberMock.mockReset()
+  resolveAccountNumberMock.mockResolvedValue({ accountName: 'Jane Student' })
 })
 
 describe('GET /wallet', () => {
@@ -48,6 +51,33 @@ describe('GET /wallet', () => {
     const res = await app.request('/wallet', { headers: { Authorization: `Bearer ${token}` } }, testEnv)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ availableBalanceNgn: 0, pendingBalanceNgn: 0, lifetimeEarnedNgn: 0 })
+  })
+})
+
+describe('GET /wallet/resolve-account', () => {
+  it('resolves the account holder name for a valid account/bank pair', async () => {
+    resolveAccountNumberMock.mockResolvedValue({ accountName: 'Jane Student' })
+
+    const token = await createTestToken()
+    const res = await app.request(
+      '/wallet/resolve-account?accountNumber=0123456789&bankCode=058',
+      { headers: { Authorization: `Bearer ${token}` } },
+      testEnv,
+    )
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ accountName: 'Jane Student' })
+  })
+
+  it('400s when Paystack cannot resolve the account', async () => {
+    resolveAccountNumberMock.mockRejectedValue(new Error('Paystack /bank/resolve failed: Invalid account number'))
+
+    const token = await createTestToken()
+    const res = await app.request(
+      '/wallet/resolve-account?accountNumber=0000000000&bankCode=058',
+      { headers: { Authorization: `Bearer ${token}` } },
+      testEnv,
+    )
+    expect(res.status).toBe(400)
   })
 })
 
