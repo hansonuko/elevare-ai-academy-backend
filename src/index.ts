@@ -10,6 +10,7 @@ import { certificates } from './routes/certificates'
 import { referrals } from './routes/referrals'
 import { enrollments } from './routes/enrollments'
 import { webhooks } from './routes/webhooks'
+import { releaseRefundWindowCommissions } from './jobs/release-refund-window'
 
 const app = new Hono<{ Bindings: Env }>()
 
@@ -39,4 +40,15 @@ app.route('/referrals', referrals)
 app.route('/enrollments', enrollments)
 app.route('/webhooks', webhooks)
 
-export default app
+// Named export for tests (`app.request(...)` — Hono's own test helper, not on a plain
+// `{ fetch, scheduled }` object). The default export below is what Cloudflare actually
+// invokes: a plain Hono instance has no `scheduled` export, and the runtime only looks at
+// the default export's `fetch`/`scheduled` methods, so the two need to stay separate.
+export { app }
+
+export default {
+  fetch: app.fetch,
+  scheduled: async (_controller, env) => {
+    await releaseRefundWindowCommissions(env)
+  },
+} satisfies ExportedHandler<Env>

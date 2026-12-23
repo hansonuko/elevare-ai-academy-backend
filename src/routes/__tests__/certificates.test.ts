@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import app from '../../index'
+import { app } from '../../index'
 import { createSupabaseMock } from '../../test-helpers/supabase-mock'
 
 const { getSupabaseClientMock } = vi.hoisted(() => ({ getSupabaseClientMock: vi.fn() }))

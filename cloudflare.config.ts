@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config'
+import { bindings, defineConfig, triggers } from 'cf/config'
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' }
 
 export default defineConfig({
@@ -6,6 +6,15 @@ export default defineConfig({
     name: 'elevare-ai-academy-backend',
     compatibilityDate: '2026-12-16',
     entrypoint,
+    triggers: [
+      // Refund-window release (backend/CLAUDE.md's "Jobs" list, first item) — hourly is
+      // frequent enough that a commission never sits AVAILABLE-eligible for long without
+      // actually becoming available, without being wastefully frequent. The other three
+      // jobs on that list (payout reconciliation, Supabase keep-alive ping, scheduled
+      // export) aren't built yet — this schedule only drives the one `scheduled()` handler
+      // that exists so far.
+      triggers.scheduled({ schedule: '0 * * * *' }),
+    ],
     env: {
       // Supabase (Postgres + Auth), accessed over REST/RPC — no direct DB connection,
       // see docs/02-architecture-and-stack.md §1.
@@ -51,7 +60,8 @@ export default defineConfig({
       // Paystack's own transfer fee on a payout is absorbed by the platform, not deducted
       // from the referrer's withdrawal — that's a payout-calculation rule, not a numeric
       // literal, so it's not its own env var; see backend/CLAUDE.md's money rules.
-      // AUTO_APPROVE_PAYOUT_CEILING_NGN remains a placeholder, still open before Phase 4.
+      // AUTO_APPROVE_PAYOUT_CEILING_NGN remains a placeholder — the one payout number not
+      // yet explicitly confirmed, see docs/04-gaps-and-risks.md.
       REFERRAL_COMMISSION_PERCENT: bindings.text('15'),
       REFUND_WINDOW_DAYS: bindings.text('14'),
       MINIMUM_WITHDRAWAL_NGN: bindings.text('5000'),
