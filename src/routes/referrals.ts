@@ -119,10 +119,13 @@ referrals.get('/team', async (c) => {
 
   const { data: profileRows } = await supabase
     .from('profiles')
-    .select('id, email')
+    .select('id, email, full_name')
     .in('id', referredIds)
-  const emailByUserId = new Map(
-    ((profileRows ?? []) as { id: string; email: string }[]).map((p) => [p.id, p.email]),
+  const profileById = new Map(
+    ((profileRows ?? []) as { id: string; email: string; full_name: string | null }[]).map((p) => [
+      p.id,
+      { email: p.email, full_name: p.full_name },
+    ]),
   )
 
   const { data: progressRows, error: progressError } = await supabase
@@ -149,7 +152,8 @@ referrals.get('/team', async (c) => {
   return c.json(
     rows.map((r) => ({
       referredUserId: r.referred_id,
-      referredEmail: emailByUserId.get(r.referred_id) ?? null,
+      referredEmail: profileById.get(r.referred_id)?.email ?? null,
+      referredName: profileById.get(r.referred_id)?.full_name ?? null,
       status: r.status,
       lessonsCompleted: progressByUserId.get(r.referred_id)?.lessonsCompleted ?? 0,
       lastActiveAt: progressByUserId.get(r.referred_id)?.lastActiveAt ?? null,

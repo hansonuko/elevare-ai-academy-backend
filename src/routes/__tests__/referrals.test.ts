@@ -94,7 +94,7 @@ describe('GET /referrals/team', () => {
   it('returns lessons-completed and last-active per team member', async () => {
     const supabase = createSupabaseMock([
       { data: [{ referred_id: 'u1', status: 'verified' }], error: null },
-      { data: [{ id: 'u1', email: 'one@example.com' }], error: null },
+      { data: [{ id: 'u1', email: 'one@example.com', full_name: 'Uno Student' }], error: null },
       {
         data: [
           { user_id: 'u1', completed_at: '2026-01-01T00:00:00Z' },
@@ -112,6 +112,7 @@ describe('GET /referrals/team', () => {
       {
         referredUserId: 'u1',
         referredEmail: 'one@example.com',
+        referredName: 'Uno Student',
         status: 'verified',
         lessonsCompleted: 2,
         lastActiveAt: '2026-01-05T00:00:00Z',
