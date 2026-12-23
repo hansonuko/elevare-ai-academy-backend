@@ -6,7 +6,7 @@ const { getSupabaseClientMock } = vi.hoisted(() => ({ getSupabaseClientMock: vi.
 vi.mock('../../lib/supabase', () => ({ getSupabaseClient: getSupabaseClientMock }))
 
 const testEnv = {
-  PAYSTACK_WEBHOOK_SECRET: 'sk_test_secret',
+  PAYSTACK_SECRET_KEY: 'sk_test_secret',
   REFUND_WINDOW_DAYS: '14',
   REFERRAL_COMMISSION_PERCENT: '15',
 } as unknown as Env

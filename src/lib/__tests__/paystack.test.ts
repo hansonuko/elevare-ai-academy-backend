@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { verifyPaystackSignature } from '../paystack'
 
-const testEnv = { PAYSTACK_WEBHOOK_SECRET: 'sk_test_secret' } as unknown as Env
+const testEnv = { PAYSTACK_SECRET_KEY: 'sk_test_secret' } as unknown as Env
 
 async function signHex(secret: string, body: string): Promise<string> {
   const key = await crypto.subtle.importKey(

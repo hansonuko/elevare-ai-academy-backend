@@ -37,8 +37,15 @@ async function paystackRequest<T>(
 }
 
 /**
- * Hex-HMAC-SHA512 of the raw webhook request body, using the secret key — Paystack's own
- * signature scheme (https://paystack.com/docs/payments/webhooks/#verifying-webhook-signature).
+ * Hex-HMAC-SHA512 of the raw webhook request body, using the account's **secret key** —
+ * Paystack's own signature scheme
+ * (https://paystack.com/docs/payments/webhooks/#verifying-webhook-signature). Unlike some
+ * other payment providers, Paystack has no separate "webhook signing secret" to generate or
+ * copy from the dashboard — the secret key itself is the HMAC key, for both authenticating
+ * API requests and verifying webhooks. (An earlier version of this function took a distinct
+ * `PAYSTACK_WEBHOOK_SECRET` binding that doesn't correspond to anything in Paystack's
+ * dashboard — there's nothing there to put in it.)
+ *
  * Must be called with the exact raw body text, before any JSON.parse — re-serializing a
  * parsed body can change byte-for-byte formatting and silently break verification.
  */
@@ -51,7 +58,7 @@ export async function verifyPaystackSignature(
 
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(env.PAYSTACK_WEBHOOK_SECRET),
+    new TextEncoder().encode(env.PAYSTACK_SECRET_KEY),
     { name: 'HMAC', hash: 'SHA-512' },
     false,
     ['sign'],
