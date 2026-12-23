@@ -3,8 +3,13 @@ import { zValidator } from '@hono/zod-validator'
 import { HTTPException } from 'hono/http-exception'
 import { requireAuth } from '../middleware/auth'
 import { getSupabaseClient } from '../lib/supabase'
-import { requestWithdrawalSchema } from '../schemas/payments'
-import { createTransferRecipient, initiateTransfer, isPaystackConfigured } from '../lib/paystack'
+import { requestWithdrawalSchema, resolveAccountSchema } from '../schemas/payments'
+import {
+  createTransferRecipient,
+  initiateTransfer,
+  isPaystackConfigured,
+  resolveAccountNumber,
+} from '../lib/paystack'
 import { sendEmail, withdrawalProcessedEmail } from '../lib/resend'
 
 type AuthVariables = { userId: string; userRole: 'student' | 'admin' | 'super_admin' }
@@ -65,6 +70,25 @@ wallet.get('/transactions', async (c) => {
   return c.json(data)
 })
 
+// Lets the frontend's withdrawal form fill in the account holder's name automatically once
+// the student has entered a 10-digit account number and picked a bank — standard
+// anti-fraud/anti-typo practice for bank transfer forms, and the account name is never
+// accepted as free text from the client anywhere in this route file (see POST /withdraw
+// below, which re-resolves it itself rather than trusting whatever this returned).
+wallet.get('/resolve-account', zValidator('query', resolveAccountSchema), async (c) => {
+  if (!isPaystackConfigured(c.env)) {
+    throw new HTTPException(503, { message: 'Payouts are not configured yet' })
+  }
+  const { accountNumber, bankCode } = c.req.valid('query')
+  try {
+    const { accountName } = await resolveAccountNumber(c.env, { accountNumber, bankCode })
+    return c.json({ accountName })
+  } catch (err) {
+    console.error('Failed to resolve bank account', err)
+    throw new HTTPException(400, { message: 'Could not resolve that account number for this bank' })
+  }
+})
+
 wallet.post('/withdraw', zValidator('json', requestWithdrawalSchema), async (c) => {
   if (!isPaystackConfigured(c.env)) {
     throw new HTTPException(503, { message: 'Payouts are not configured yet' })
@@ -97,8 +121,19 @@ wallet.post('/withdraw', zValidator('json', requestWithdrawalSchema), async (c) 
     })
   }
 
+  // Resolved here, server-side, rather than trusting a client-supplied name — the account
+  // name was never part of the request body to begin with (see schemas/payments.ts).
+  let accountName: string
+  try {
+    accountName = (await resolveAccountNumber(c.env, { accountNumber: input.accountNumber, bankCode: input.bankCode }))
+      .accountName
+  } catch (err) {
+    console.error('Failed to resolve bank account during withdrawal', err)
+    throw new HTTPException(400, { message: 'Could not resolve that account number for this bank' })
+  }
+
   const { recipientCode } = await createTransferRecipient(c.env, {
-    name: input.accountName,
+    name: accountName,
     accountNumber: input.accountNumber,
     bankCode: input.bankCode,
   })
