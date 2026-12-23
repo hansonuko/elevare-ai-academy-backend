@@ -15,8 +15,8 @@ successor to Wrangler) and the bindings system; don't contradict it here.
 - **TypeScript version:** pinned to 6.x (not the 7.x `create-hono` scaffolds by default) —
   `typescript-eslint` doesn't support TS 7 yet. Revisit the pin once it does.
 - **Framework:** Hono. Routes organized by domain under `src/routes/` (`health`, `courses`,
-  `progress`, `certificates`, `admin/courses` done — Phase 2; `auth`, `referrals`, `wallet`,
-  `payouts`, `rooms`, `webhooks` land in later phases).
+  `progress`, `certificates`, `admin/courses`, `referrals`, `enrollments`, `webhooks`,
+  `wallet`, `admin/payouts`, `rooms`, `admin/rooms` — all built through Phase 5).
 - **Database:** Supabase Postgres, accessed exclusively via `@supabase/postgrest-js`
   (`src/lib/supabase.ts`) with the **service role key**, over REST — no direct Postgres
   connection and no Cloudflare Hyperdrive (deliberately dropped, see
