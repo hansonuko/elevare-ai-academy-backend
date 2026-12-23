@@ -12,6 +12,8 @@ import { enrollments } from './routes/enrollments'
 import { webhooks } from './routes/webhooks'
 import { wallet } from './routes/wallet'
 import { adminPayouts } from './routes/admin/payouts'
+import { rooms } from './routes/rooms'
+import { adminRooms } from './routes/admin/rooms'
 import { releaseRefundWindowCommissions } from './jobs/release-refund-window'
 import { reconcilePayouts } from './jobs/reconcile-payouts'
 import { pingSupabaseKeepAlive } from './jobs/supabase-keep-alive'
@@ -52,6 +54,8 @@ app.route('/enrollments', enrollments)
 app.route('/webhooks', webhooks)
 app.route('/wallet', wallet)
 app.route('/admin', adminPayouts)
+app.route('/rooms', rooms)
+app.route('/admin', adminRooms)
 
 // Named export for tests (`app.request(...)` — Hono's own test helper, not on a plain
 // `{ fetch, scheduled }` object). The default export below is what Cloudflare actually

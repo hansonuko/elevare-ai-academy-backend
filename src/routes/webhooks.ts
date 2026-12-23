@@ -162,6 +162,17 @@ async function sendReceiptEmails(
           html: commissionEarnedEmail({ amountNgn: commissionNgn }),
         })
       }
+
+      // This referral's own `paid` transition is exactly the moment the referrer might be
+      // crossing into Team Lead status for the first time (docs/01-blueprint.md §3.7) — the
+      // RPC itself checks whether they actually qualify (≥1 paid referral) and no-ops
+      // otherwise, so it's safe to call unconditionally here.
+      const { error: roomError } = await supabase.rpc('ensure_referral_branch_room', {
+        p_referrer_id: referrerId,
+      })
+      if (roomError) {
+        console.error('ensure_referral_branch_room failed', roomError)
+      }
     }
   } catch (err) {
     console.error('Failed to send Phase 4 receipt/commission emails', err)

@@ -242,6 +242,17 @@ referrals.post('/verify', async (c) => {
     await supabase.from('profiles').update({ last_signup_ip: ip }).eq('id', userId)
   }
 
+  // If the referrer is already a Team Lead (an *existing* referral_branch room), this
+  // backfills the newly-verified referral into it. The RPC no-ops if the referrer isn't a
+  // Team Lead yet — the room's first creation happens from the webhook handler instead, see
+  // routes/webhooks.ts.
+  const { error: roomError } = await supabase.rpc('ensure_referral_branch_room', {
+    p_referrer_id: referral.referrer_id,
+  })
+  if (roomError) {
+    console.error('ensure_referral_branch_room failed', roomError)
+  }
+
   return c.json({ verified: true, fraudFlag })
 })
 
