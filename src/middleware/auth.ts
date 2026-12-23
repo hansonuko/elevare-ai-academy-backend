@@ -90,3 +90,21 @@ export const requireAdmin = createMiddleware<{ Bindings: Env; Variables: AuthVar
     await next()
   },
 )
+
+/**
+ * Must run after `requireAuth`. Stricter than `requireAdmin` — rejects a plain `admin`,
+ * only `super_admin` passes. Per docs/01-blueprint.md §2's role split ("Super Admin: Admin +
+ * **financial controls**, role management, platform config"), use this on routes that move
+ * money outside the normal payment/payout flow — right now, just manual wallet adjustment
+ * (`routes/admin/users.ts`). Existing payout-approval routes predate this distinction and
+ * were deliberately left on `requireAdmin` rather than retroactively tightened here.
+ */
+export const requireSuperAdmin = createMiddleware<{ Bindings: Env; Variables: AuthVariables }>(
+  async (c, next) => {
+    const role = c.get('userRole')
+    if (role !== 'super_admin') {
+      throw new HTTPException(403, { message: 'Super admin access required' })
+    }
+    await next()
+  },
+)
