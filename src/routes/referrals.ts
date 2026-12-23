@@ -1,12 +1,16 @@
 import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
 import { HTTPException } from 'hono/http-exception'
 import { requireAuth } from '../middleware/auth'
 import { getSupabaseClient } from '../lib/supabase'
+import { sendNudgeSchema } from '../schemas/referrals'
+import { paymentNudgeEmail, sendEmail } from '../lib/resend'
 
 type AuthVariables = { userId: string; userRole: 'student' | 'admin' | 'super_admin' }
 
 const FRAUD_VELOCITY_THRESHOLD = 3
 const FRAUD_VELOCITY_WINDOW_HOURS = 24
+const NUDGE_RATE_LIMIT_DAYS = 7
 
 type ProfileRow = { id: string; referral_code: string; email: string; last_signup_ip: string | null }
 type ReferralRow = {
@@ -56,14 +60,17 @@ referrals.get('/me', async (c) => {
   const rows = (referralRows ?? []) as Pick<ReferralRow, 'id' | 'referred_id' | 'status' | 'created_at'>[]
   const referredIds = rows.map((r) => r.referred_id)
 
-  let emailByUserId = new Map<string, string>()
+  let profileById = new Map<string, { email: string; full_name: string | null }>()
   if (referredIds.length > 0) {
     const { data: referredProfiles } = await supabase
       .from('profiles')
-      .select('id, email')
+      .select('id, email, full_name')
       .in('id', referredIds)
-    emailByUserId = new Map(
-      ((referredProfiles ?? []) as { id: string; email: string }[]).map((p) => [p.id, p.email]),
+    profileById = new Map(
+      ((referredProfiles ?? []) as { id: string; email: string; full_name: string | null }[]).map((p) => [
+        p.id,
+        { email: p.email, full_name: p.full_name },
+      ]),
     )
   }
 
@@ -80,7 +87,9 @@ referrals.get('/me', async (c) => {
     teamSize: rows.length,
     directReferrals: rows.map((r) => ({
       id: r.id,
-      referredEmail: emailByUserId.get(r.referred_id) ?? null,
+      referredUserId: r.referred_id,
+      referredEmail: profileById.get(r.referred_id)?.email ?? null,
+      referredName: profileById.get(r.referred_id)?.full_name ?? null,
       status: r.status,
       createdAt: r.created_at,
     })),
@@ -110,10 +119,13 @@ referrals.get('/team', async (c) => {
 
   const { data: profileRows } = await supabase
     .from('profiles')
-    .select('id, email')
+    .select('id, email, full_name')
     .in('id', referredIds)
-  const emailByUserId = new Map(
-    ((profileRows ?? []) as { id: string; email: string }[]).map((p) => [p.id, p.email]),
+  const profileById = new Map(
+    ((profileRows ?? []) as { id: string; email: string; full_name: string | null }[]).map((p) => [
+      p.id,
+      { email: p.email, full_name: p.full_name },
+    ]),
   )
 
   const { data: progressRows, error: progressError } = await supabase
@@ -140,7 +152,8 @@ referrals.get('/team', async (c) => {
   return c.json(
     rows.map((r) => ({
       referredUserId: r.referred_id,
-      referredEmail: emailByUserId.get(r.referred_id) ?? null,
+      referredEmail: profileById.get(r.referred_id)?.email ?? null,
+      referredName: profileById.get(r.referred_id)?.full_name ?? null,
       status: r.status,
       lessonsCompleted: progressByUserId.get(r.referred_id)?.lessonsCompleted ?? 0,
       lastActiveAt: progressByUserId.get(r.referred_id)?.lastActiveAt ?? null,
@@ -230,4 +243,79 @@ referrals.post('/verify', async (c) => {
   }
 
   return c.json({ verified: true, fraudFlag })
+})
+
+// Sends a one-off reminder email, on the referrer's behalf, to one of their own direct,
+// not-yet-paid referrals — docs/01-blueprint.md §3.5's payment-nudge feature. Deliberately
+// not an in-app message/inbox (that's Phase 5's rooms, not this) — see
+// docs/09-referral-program-agreement.md §9's acceptable-use rule this enforces: the target
+// must be the caller's own referral, must not already be paid, and is rate-limited to one
+// nudge per pair per week.
+referrals.post('/:referredId/nudge', zValidator('json', sendNudgeSchema), async (c) => {
+  const referrerId = c.get('userId')
+  const referredId = c.req.param('referredId')
+  const { message } = c.req.valid('json')
+  const supabase = getSupabaseClient(c.env)
+
+  const { data: referralRow, error: referralError } = await supabase
+    .from('referrals')
+    .select('id, status')
+    .eq('referrer_id', referrerId)
+    .eq('referred_id', referredId)
+    .maybeSingle()
+
+  if (referralError) {
+    console.error(referralError)
+    throw new HTTPException(500, { message: 'Failed to load referral' })
+  }
+  if (!referralRow) {
+    throw new HTTPException(404, { message: 'That person is not one of your direct referrals' })
+  }
+  if ((referralRow as { status: string }).status === 'paid') {
+    throw new HTTPException(409, { message: 'This referral has already paid — nothing to nudge' })
+  }
+
+  const rateLimitSince = new Date(Date.now() - NUDGE_RATE_LIMIT_DAYS * 24 * 60 * 60 * 1000).toISOString()
+  const { count: recentNudgeCount } = await supabase
+    .from('referral_nudges')
+    .select('id', { count: 'exact', head: true })
+    .eq('referrer_id', referrerId)
+    .eq('referred_id', referredId)
+    .gte('created_at', rateLimitSince)
+
+  if ((recentNudgeCount ?? 0) > 0) {
+    throw new HTTPException(429, {
+      message: `You can send this person one reminder every ${NUDGE_RATE_LIMIT_DAYS} days`,
+    })
+  }
+
+  const [{ data: referrerProfile }, { data: referredProfile }] = await Promise.all([
+    supabase.from('profiles').select('full_name, email').eq('id', referrerId).maybeSingle(),
+    supabase.from('profiles').select('email').eq('id', referredId).maybeSingle(),
+  ])
+
+  const referredEmail = (referredProfile as { email?: string } | null)?.email
+  if (!referredEmail) {
+    throw new HTTPException(500, { message: 'Could not resolve that referral’s email' })
+  }
+  const referrerName =
+    (referrerProfile as { full_name?: string | null; email?: string } | null)?.full_name ??
+    (referrerProfile as { email?: string } | null)?.email ??
+    'A friend'
+
+  await sendEmail(c.env, {
+    to: referredEmail,
+    subject: `${referrerName} sent you a reminder about Elevare AI Academy`,
+    html: paymentNudgeEmail({ referrerName, message }),
+  })
+
+  const { error: insertError } = await supabase
+    .from('referral_nudges')
+    .insert({ referrer_id: referrerId, referred_id: referredId, message })
+
+  if (insertError) {
+    console.error('Failed to log referral nudge', insertError)
+  }
+
+  return c.json({ sent: true })
 })

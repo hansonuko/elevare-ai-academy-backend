@@ -9,7 +9,7 @@ type QueryResult = { data?: unknown; error?: unknown; count?: number }
  * returns the same builder; terminal calls (`single`, `maybeSingle`, or awaiting the chain
  * directly) resolve to that entry's `{ data, error, count }`.
  */
-export function createSupabaseMock(results: QueryResult[]) {
+export function createSupabaseMock(results: QueryResult[], rpcResults: QueryResult[] = []) {
   let call = 0
   const from = vi.fn(() => {
     const result = results[call] ?? { data: null, error: null }
@@ -36,5 +36,13 @@ export function createSupabaseMock(results: QueryResult[]) {
       Promise.resolve(result).then(onFulfilled)
     return builder
   })
-  return { from }
+
+  let rpcCall = 0
+  const rpc = vi.fn(() => {
+    const result = rpcResults[rpcCall] ?? { data: null, error: null }
+    rpcCall += 1
+    return Promise.resolve(result)
+  })
+
+  return { from, rpc }
 }
