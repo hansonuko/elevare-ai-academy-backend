@@ -24,9 +24,10 @@ export default defineConfig({
       // see middleware/auth.ts) — Supabase signs tokens with ES256 asymmetric keys, not a
       // static HS256 secret, so there's no secret binding to declare here.
 
-      // Paystack (enrollment payments + referral payouts).
+      // Paystack (enrollment payments + referral payouts). Webhooks are verified with this
+      // same secret key — Paystack has no separate webhook-signing secret to configure, see
+      // lib/paystack.ts's verifyPaystackSignature.
       PAYSTACK_SECRET_KEY: bindings.secret(),
-      PAYSTACK_WEBHOOK_SECRET: bindings.secret(),
       // Not a secret — a subaccount code (e.g. "ACCT_xxx") only works when paired with the
       // account's own secret key. The founder's Paystack account serves multiple projects;
       // this routes Elevare's enrollment payments to a dedicated subaccount so settlement
