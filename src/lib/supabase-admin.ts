@@ -71,25 +71,33 @@ export async function confirmUserEmail(env: Env, userId: string): Promise<void> 
 }
 
 /**
- * Generates a magic-link sign-in URL for `email` — opening it in a browser completes a real
- * login as that user. This is the impersonation primitive (routes/admin/users.ts logs the
- * audit trail around this call, not inside it): there's no lighter "view as" mode to build
- * instead, short of rearchitecting every page to support a dual-identity view model.
+ * Generates a one-time magic-link token for `email` — this is the impersonation primitive
+ * (routes/admin/users.ts logs the audit trail around this call, not inside it): there's no
+ * lighter "view as" mode to build instead, short of rearchitecting every page to support a
+ * dual-identity view model.
  *
- * Heads up for whoever builds the frontend side of this: opening the returned link in a new
- * tab of the *same* browser still replaces the admin's own session cookie (it's the same
- * origin, same cookie jar) — the admin will need to log back in afterward to return to admin
- * mode. That's an accepted limitation for an internal support tool, not a bug to chase.
+ * **Returns `tokenHash`, not the raw `action_link`** — found by actually testing this
+ * (docs/08-session-handoff.md's "Impersonation magic-link fix" entry): this frontend uses
+ * PKCE auth (`/auth/callback?code=...`, see `exchangeCodeForSession`), but an admin-generated
+ * `action_link` can only ever carry an *implicit*-flow token in its URL fragment (PKCE needs
+ * a client-side code_challenge that only the original requesting browser can produce — an
+ * admin generating a link out-of-band has no way to supply one). Opening that raw link
+ * redirects to the app with `#access_token=...` sitting in the URL, which this app's client
+ * never reads, so no session is ever established — a real, silent failure, not a hypothetical
+ * one. The fix: hand the frontend `tokenHash` instead, and have it call
+ * `supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' })` directly (a normal
+ * API call, not a redirect) — the SDK itself completes the session from that response
+ * regardless of PKCE/implicit, since there's no redirect involved at all.
  */
-export async function generateMagicLink(env: Env, email: string, redirectTo: string): Promise<{ actionLink: string }> {
+export async function generateMagicLink(env: Env, email: string): Promise<{ tokenHash: string }> {
   const res = await fetch(`${env.SUPABASE_URL}${ADMIN_API_PATH}/generate_link`, {
     method: 'POST',
     headers: adminHeaders(env),
-    body: JSON.stringify({ type: 'magiclink', email, options: { redirect_to: redirectTo } }),
+    body: JSON.stringify({ type: 'magiclink', email }),
   })
   if (!res.ok) {
     throw new Error(`Supabase admin generateMagicLink failed (${res.status}): ${await res.text()}`)
   }
-  const data = (await res.json()) as { action_link: string }
-  return { actionLink: data.action_link }
+  const data = (await res.json()) as { hashed_token: string }
+  return { tokenHash: data.hashed_token }
 }
