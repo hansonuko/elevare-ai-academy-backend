@@ -24,9 +24,11 @@ export function createSupabaseMock(results: QueryResult[], rpcResults: QueryResu
       'upsert',
       'eq',
       'in',
+      'is',
       'not',
       'order',
       'gte',
+      'limit',
     ]) {
       builder[method] = vi.fn(chain)
     }

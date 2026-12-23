@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { verifyPaystackSignature } from '../paystack'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fetchTransferStatus, verifyPaystackSignature } from '../paystack'
 
 const testEnv = { PAYSTACK_SECRET_KEY: 'sk_test_secret' } as unknown as Env
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 async function signHex(secret: string, body: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -39,5 +43,23 @@ describe('verifyPaystackSignature', () => {
 
   it('rejects a missing signature header', async () => {
     expect(await verifyPaystackSignature(testEnv, '{}', null)).toBe(false)
+  })
+})
+
+describe('fetchTransferStatus', () => {
+  it('returns the transfer status Paystack reports', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: true, message: 'ok', data: { status: 'success' } }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await fetchTransferStatus(testEnv, 'TRF_123')
+
+    expect(result).toEqual({ status: 'success' })
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.paystack.co/transfer/TRF_123',
+      expect.objectContaining({ method: 'GET' }),
+    )
   })
 })
