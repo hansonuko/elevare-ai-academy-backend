@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import app from '../index'
+import { app } from '../index'
 
 // Minimal stand-in for the real Worker bindings (cloudflare.config.ts) — only what the
 // routes under test actually read. Real values come from .dev.vars / cf secrets, never
