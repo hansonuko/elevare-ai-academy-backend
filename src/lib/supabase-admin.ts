@@ -7,10 +7,11 @@
  * through `${SUPABASE_URL}/auth/v1/admin/...` directly, authenticated with the service role
  * key, never through `lib/supabase.ts`'s PostgREST client.
  *
- * **Not yet exercised against the real Supabase project** — same honesty as Phase 4's
- * "Checkout hasn't been run by a real person yet" note (docs/08-session-handoff.md §0).
- * Worth a real test run (ban a throwaway test account, generate a magic link, confirm it
- * actually logs in as that user) before relying on this for a genuine support case.
+ * **Verified against the real Supabase project (2026-12-27)**: created a throwaway test
+ * account, confirmed its email, suspended/unsuspended it, generated a magic link and
+ * actually followed it (confirmed a real authenticated redirect, not just that the API
+ * call returned 200), then deleted the account and independently confirmed it was gone.
+ * See docs/08-session-handoff.md's "Admin API smoke test" entry.
  */
 
 const ADMIN_API_PATH = '/auth/v1/admin'
