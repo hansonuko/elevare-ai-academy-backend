@@ -354,6 +354,6 @@ describe('GET /referrals/team/:userId/profile', () => {
       testEnv,
     )
     expect(res.status).toBe(200)
-    expect((await res.json()).phone).toBe('08011111111')
+    expect(await res.json()).toMatchObject({ phone: '08011111111' })
   })
 })
