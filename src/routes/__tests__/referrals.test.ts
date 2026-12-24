@@ -33,8 +33,8 @@ describe('GET /referrals/me', () => {
       },
       {
         data: [
-          { id: 'u1', email: 'one@example.com', full_name: 'Uno Student' },
-          { id: 'u2', email: 'two@example.com', full_name: null },
+          { id: 'u1', email: 'one@example.com', full_name: 'Uno Student', avatar_url: 'https://cdn.example/u1.png' },
+          { id: 'u2', email: 'two@example.com', full_name: null, avatar_url: null },
         ],
         error: null,
       },
@@ -55,6 +55,7 @@ describe('GET /referrals/me', () => {
           referredUserId: 'u1',
           referredEmail: 'one@example.com',
           referredName: 'Uno Student',
+          referredAvatarUrl: 'https://cdn.example/u1.png',
           status: 'verified',
           createdAt: '2026-01-01T00:00:00Z',
         },
@@ -63,6 +64,7 @@ describe('GET /referrals/me', () => {
           referredUserId: 'u2',
           referredEmail: 'two@example.com',
           referredName: null,
+          referredAvatarUrl: null,
           status: 'signed_up',
           createdAt: '2026-01-02T00:00:00Z',
         },
@@ -94,7 +96,10 @@ describe('GET /referrals/team', () => {
   it('returns lessons-completed and last-active per team member', async () => {
     const supabase = createSupabaseMock([
       { data: [{ referred_id: 'u1', status: 'verified' }], error: null },
-      { data: [{ id: 'u1', email: 'one@example.com', full_name: 'Uno Student' }], error: null },
+      {
+        data: [{ id: 'u1', email: 'one@example.com', full_name: 'Uno Student', avatar_url: 'https://cdn.example/u1.png' }],
+        error: null,
+      },
       {
         data: [
           { user_id: 'u1', completed_at: '2026-01-01T00:00:00Z' },
@@ -113,6 +118,7 @@ describe('GET /referrals/team', () => {
         referredUserId: 'u1',
         referredEmail: 'one@example.com',
         referredName: 'Uno Student',
+        referredAvatarUrl: 'https://cdn.example/u1.png',
         status: 'verified',
         lessonsCompleted: 2,
         lastActiveAt: '2026-01-05T00:00:00Z',

@@ -60,17 +60,16 @@ referrals.get('/me', async (c) => {
   const rows = (referralRows ?? []) as Pick<ReferralRow, 'id' | 'referred_id' | 'status' | 'created_at'>[]
   const referredIds = rows.map((r) => r.referred_id)
 
-  let profileById = new Map<string, { email: string; full_name: string | null }>()
+  let profileById = new Map<string, { email: string; full_name: string | null; avatar_url: string | null }>()
   if (referredIds.length > 0) {
     const { data: referredProfiles } = await supabase
       .from('profiles')
-      .select('id, email, full_name')
+      .select('id, email, full_name, avatar_url')
       .in('id', referredIds)
     profileById = new Map(
-      ((referredProfiles ?? []) as { id: string; email: string; full_name: string | null }[]).map((p) => [
-        p.id,
-        { email: p.email, full_name: p.full_name },
-      ]),
+      (
+        (referredProfiles ?? []) as { id: string; email: string; full_name: string | null; avatar_url: string | null }[]
+      ).map((p) => [p.id, { email: p.email, full_name: p.full_name, avatar_url: p.avatar_url }]),
     )
   }
 
@@ -90,6 +89,7 @@ referrals.get('/me', async (c) => {
       referredUserId: r.referred_id,
       referredEmail: profileById.get(r.referred_id)?.email ?? null,
       referredName: profileById.get(r.referred_id)?.full_name ?? null,
+      referredAvatarUrl: profileById.get(r.referred_id)?.avatar_url ?? null,
       status: r.status,
       createdAt: r.created_at,
     })),
@@ -119,13 +119,12 @@ referrals.get('/team', async (c) => {
 
   const { data: profileRows } = await supabase
     .from('profiles')
-    .select('id, email, full_name')
+    .select('id, email, full_name, avatar_url')
     .in('id', referredIds)
   const profileById = new Map(
-    ((profileRows ?? []) as { id: string; email: string; full_name: string | null }[]).map((p) => [
-      p.id,
-      { email: p.email, full_name: p.full_name },
-    ]),
+    ((profileRows ?? []) as { id: string; email: string; full_name: string | null; avatar_url: string | null }[]).map(
+      (p) => [p.id, { email: p.email, full_name: p.full_name, avatar_url: p.avatar_url }],
+    ),
   )
 
   const { data: progressRows, error: progressError } = await supabase
@@ -154,6 +153,7 @@ referrals.get('/team', async (c) => {
       referredUserId: r.referred_id,
       referredEmail: profileById.get(r.referred_id)?.email ?? null,
       referredName: profileById.get(r.referred_id)?.full_name ?? null,
+      referredAvatarUrl: profileById.get(r.referred_id)?.avatar_url ?? null,
       status: r.status,
       lessonsCompleted: progressByUserId.get(r.referred_id)?.lessonsCompleted ?? 0,
       lastActiveAt: progressByUserId.get(r.referred_id)?.lastActiveAt ?? null,
