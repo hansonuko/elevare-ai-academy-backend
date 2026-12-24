@@ -55,7 +55,9 @@ adminUsers.get('/users/:id', async (c) => {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, email, full_name, referral_code, created_at')
+    .select(
+      'id, email, full_name, referral_code, created_at, avatar_url, bio, gender, country, state, education_level, phone, occupation',
+    )
     .eq('id', userId)
     .maybeSingle()
 
