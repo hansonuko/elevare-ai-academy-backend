@@ -21,5 +21,6 @@ export const updateProfileSchema = z.object({
   educationLevel: z.enum(EDUCATION_LEVEL_VALUES).optional(),
   phone: z.string().min(1).max(30).optional(),
   occupation: z.enum(OCCUPATION_VALUES).optional(),
+  phoneVisibleToTeam: z.boolean().optional(),
 })
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>

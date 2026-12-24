@@ -23,6 +23,9 @@ const COMPLETION_FIELDS = [
   'occupation',
 ] as const
 
+const SELF_PROFILE_COLUMNS =
+  'avatar_url, bio, gender, country, state, education_level, phone, occupation, phone_visible_to_team'
+
 type ProfileRow = {
   avatar_url: string | null
   bio: string | null
@@ -32,6 +35,7 @@ type ProfileRow = {
   education_level: string | null
   phone: string | null
   occupation: string | null
+  phone_visible_to_team: boolean
 }
 
 function toResponse(row: ProfileRow) {
@@ -45,6 +49,7 @@ function toResponse(row: ProfileRow) {
     educationLevel: row.education_level,
     phone: row.phone,
     occupation: row.occupation,
+    phoneVisibleToTeam: row.phone_visible_to_team,
     completionPercent: Math.round((filled / COMPLETION_FIELDS.length) * 100),
   }
 }
@@ -63,7 +68,7 @@ profile.get('/me', async (c) => {
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('avatar_url, bio, gender, country, state, education_level, phone, occupation')
+    .select(SELF_PROFILE_COLUMNS)
     .eq('id', userId)
     .maybeSingle()
 
@@ -93,9 +98,10 @@ profile.patch('/me', zValidator('json', updateProfileSchema), async (c) => {
       ...(input.educationLevel !== undefined && { education_level: input.educationLevel }),
       ...(input.phone !== undefined && { phone: input.phone }),
       ...(input.occupation !== undefined && { occupation: input.occupation }),
+      ...(input.phoneVisibleToTeam !== undefined && { phone_visible_to_team: input.phoneVisibleToTeam }),
     })
     .eq('id', userId)
-    .select('avatar_url, bio, gender, country, state, education_level, phone, occupation')
+    .select(SELF_PROFILE_COLUMNS)
     .single()
 
   if (error) {
@@ -148,7 +154,7 @@ profile.post('/me/avatar', async (c) => {
     .from('profiles')
     .update({ avatar_url: avatarUrl })
     .eq('id', userId)
-    .select('avatar_url, bio, gender, country, state, education_level, phone, occupation')
+    .select(SELF_PROFILE_COLUMNS)
     .single()
 
   if (error) {
