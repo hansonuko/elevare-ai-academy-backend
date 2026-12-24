@@ -161,6 +161,78 @@ referrals.get('/team', async (c) => {
   )
 })
 
+// A referrer's own direct referral IS the "team"/"branch team" relationship in this product
+// — both /referrals/me's directReferrals and /referrals/team read the identical underlying
+// `referrals WHERE referrer_id = caller` set (referral depth is one level, see
+// backend/CLAUDE.md), just displaying different stats. So "can the caller view this user's
+// profile" and "is this user the caller's direct referral" are the same check — no separate
+// authorization table needed.
+referrals.get('/team/:userId/profile', async (c) => {
+  const requesterId = c.get('userId')
+  const targetId = c.req.param('userId')
+  const supabase = getSupabaseClient(c.env)
+
+  const { data: relationship, error: relationshipError } = await supabase
+    .from('referrals')
+    .select('id')
+    .eq('referrer_id', requesterId)
+    .eq('referred_id', targetId)
+    .maybeSingle()
+
+  if (relationshipError) {
+    console.error(relationshipError)
+    throw new HTTPException(500, { message: 'Failed to verify team membership' })
+  }
+  if (!relationship) {
+    throw new HTTPException(403, { message: 'Not a member of your team' })
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select(
+      'full_name, email, avatar_url, bio, gender, country, state, education_level, occupation, phone, phone_visible_to_team',
+    )
+    .eq('id', targetId)
+    .maybeSingle()
+
+  if (profileError) {
+    console.error(profileError)
+    throw new HTTPException(500, { message: 'Failed to load profile' })
+  }
+  if (!profile) {
+    throw new HTTPException(404, { message: 'Profile not found' })
+  }
+
+  const row = profile as {
+    full_name: string | null
+    email: string
+    avatar_url: string | null
+    bio: string | null
+    gender: string | null
+    country: string | null
+    state: string | null
+    education_level: string | null
+    occupation: string | null
+    phone: string | null
+    phone_visible_to_team: boolean
+  }
+
+  return c.json({
+    name: row.full_name ?? row.email,
+    avatarUrl: row.avatar_url,
+    bio: row.bio,
+    gender: row.gender,
+    country: row.country,
+    state: row.state,
+    educationLevel: row.education_level,
+    occupation: row.occupation,
+    // Phone is the one field a teammate must explicitly opt into sharing — everything else
+    // here is already visible on the team roster itself (name/email/progress), this is just
+    // the fuller picture, not new exposure. See the migration's header comment.
+    phone: row.phone_visible_to_team ? row.phone : null,
+  })
+})
+
 // Marks the authenticated user's own referral (if any) as verified — called once per
 // dashboard load from a client-side bootstrap component, since the frontend never calls the
 // backend from a Server Component (frontend/CLAUDE.md: TanStack Query owns all server data).

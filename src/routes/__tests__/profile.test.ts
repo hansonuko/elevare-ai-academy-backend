@@ -30,6 +30,7 @@ const emptyProfileRow = {
   education_level: null,
   phone: null,
   occupation: null,
+  phone_visible_to_team: false,
 }
 
 beforeEach(() => {
@@ -110,6 +111,26 @@ describe('PATCH /profile/me', () => {
 
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ bio: 'Learning AI dev', gender: 'female' })
+  })
+
+  it('toggles phoneVisibleToTeam', async () => {
+    getSupabaseClientMock.mockReturnValue(
+      createSupabaseMock([{ data: { ...emptyProfileRow, phone_visible_to_team: true }, error: null }]),
+    )
+
+    const token = await createTestToken()
+    const res = await app.request(
+      '/profile/me',
+      {
+        method: 'PATCH',
+        headers: { ...authHeader(token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phoneVisibleToTeam: true }),
+      },
+      testEnv,
+    )
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ phoneVisibleToTeam: true })
   })
 })
 

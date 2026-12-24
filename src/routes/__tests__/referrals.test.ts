@@ -268,3 +268,92 @@ describe('POST /referrals/:referredId/nudge', () => {
     expect(await res.json()).toEqual({ sent: true })
   })
 })
+
+describe('GET /referrals/team/:userId/profile', () => {
+  it('403s when the target is not the caller\'s own direct referral', async () => {
+    const supabase = createSupabaseMock([{ data: null, error: null }])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const token = await createTestToken()
+    const res = await app.request(
+      '/referrals/team/stranger-id/profile',
+      { headers: { Authorization: `Bearer ${token}` } },
+      testEnv,
+    )
+    expect(res.status).toBe(403)
+  })
+
+  it('returns the profile with phone omitted when the target has not opted in', async () => {
+    const supabase = createSupabaseMock([
+      { data: { id: 'rel-1' }, error: null },
+      {
+        data: {
+          full_name: 'Teammate One',
+          email: 'teammate@example.com',
+          avatar_url: 'https://res.cloudinary.com/demo/avatar.png',
+          bio: 'Building things',
+          gender: 'female',
+          country: 'Nigeria',
+          state: 'Lagos',
+          education_level: 'bachelors',
+          occupation: 'student',
+          phone: '08000000000',
+          phone_visible_to_team: false,
+        },
+        error: null,
+      },
+    ])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const token = await createTestToken()
+    const res = await app.request(
+      '/referrals/team/teammate-id/profile',
+      { headers: { Authorization: `Bearer ${token}` } },
+      testEnv,
+    )
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      name: 'Teammate One',
+      avatarUrl: 'https://res.cloudinary.com/demo/avatar.png',
+      bio: 'Building things',
+      gender: 'female',
+      country: 'Nigeria',
+      state: 'Lagos',
+      educationLevel: 'bachelors',
+      occupation: 'student',
+      phone: null,
+    })
+  })
+
+  it('includes phone when the target has opted in', async () => {
+    const supabase = createSupabaseMock([
+      { data: { id: 'rel-1' }, error: null },
+      {
+        data: {
+          full_name: 'Teammate Two',
+          email: 'teammate2@example.com',
+          avatar_url: null,
+          bio: null,
+          gender: null,
+          country: null,
+          state: null,
+          education_level: null,
+          occupation: null,
+          phone: '08011111111',
+          phone_visible_to_team: true,
+        },
+        error: null,
+      },
+    ])
+    getSupabaseClientMock.mockReturnValue(supabase)
+
+    const token = await createTestToken()
+    const res = await app.request(
+      '/referrals/team/teammate-id/profile',
+      { headers: { Authorization: `Bearer ${token}` } },
+      testEnv,
+    )
+    expect(res.status).toBe(200)
+    expect((await res.json()).phone).toBe('08011111111')
+  })
+})
