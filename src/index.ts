@@ -19,6 +19,7 @@ import { adminSupport } from './routes/admin/support'
 import { adminUsers } from './routes/admin/users'
 import { adminAnalytics } from './routes/admin/analytics'
 import { adminAuditLogs } from './routes/admin/audit-logs'
+import { profile } from './routes/profile'
 import { releaseRefundWindowCommissions } from './jobs/release-refund-window'
 import { reconcilePayouts } from './jobs/reconcile-payouts'
 import { pingSupabaseKeepAlive } from './jobs/supabase-keep-alive'
@@ -69,6 +70,7 @@ app.route('/admin', adminSupport)
 app.route('/admin', adminUsers)
 app.route('/admin', adminAnalytics)
 app.route('/admin', adminAuditLogs)
+app.route('/profile', profile)
 
 // Named export for tests (`app.request(...)` — Hono's own test helper, not on a plain
 // `{ fetch, scheduled }` object). The default export below is what Cloudflare actually
