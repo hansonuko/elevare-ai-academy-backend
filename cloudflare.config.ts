@@ -76,8 +76,12 @@ export default defineConfig({
       // Cloudflare Turnstile (bot/fraud defense on signup, login, withdrawal requests).
       TURNSTILE_SECRET_KEY: bindings.secret(),
 
-      // App config.
-      APP_BASE_URL: bindings.text('https://elevare-ai-academy-frontend.eltraining.workers.dev'),
+      // App config. The canonical public URL — used to build referral signup links,
+      // certificate verify links, and the Paystack checkout callback URL, so this is the one
+      // binding that actually reaches end users' browsers/clipboards. Switched to the real
+      // custom domain (live since 2026-12-23) from the workers.dev default — every referral
+      // link generated before this fix still pointed at workers.dev (reported 2026-12-24).
+      APP_BASE_URL: bindings.text('https://elevareaiacademy.online'),
       // CORS allow-list (src/index.ts) — comma-separated, no spaces. The frontend now serves
       // from three hostnames (added 2026-12-23: the apex custom domain and the staff-only
       // admin subdomain, alongside the original workers.dev URL), so a single APP_BASE_URL
